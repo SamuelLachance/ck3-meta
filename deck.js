@@ -369,7 +369,7 @@ function compactCard(strategy) {
 
 function measuredCards() {
   const section = node('section', 'combo-section');
-  section.append(node('h2', '', 'Mesures en jeu'));
+  section.append(node('h2', '', 'Résultats vérifiés'));
   const cards = node('div', 'tier-cards');
   for (const row of measuredFindings.values()) {
     const card = link('', findingHref(row.id));
@@ -583,7 +583,7 @@ function measuredSheet(id) {
   article.append(banner({title: finding?.title || 'Mesure indisponible', subtitle: finding?.summary,
     kicker: patch.label + ' · ' + patch.version, picture: panelArt.personnages, aside: back}));
   if (finding) {
-    article.append(pointsSection('Mesures', finding.facts), pointsSection('Conditions de l’essai', [finding.scope]));
+    article.append(pointsSection('Résultats', finding.facts), pointsSection('Portée des preuves', [finding.scope]));
   }
   return article;
 }
