@@ -1,14 +1,25 @@
+import { activityVerdicts } from './meta-activities.js';
+import { cultureVerdicts } from './meta-culture.js';
+import { economyVerdicts } from './meta-economy.js';
+import { limitVerdicts } from './meta-limits.js';
+import { powerVerdicts } from './meta-power.js';
+import { warVerdicts } from './meta-war.js';
+
 export const metaFingerprint = 'da216a3d470e';
 
 export const metaTiers = {
   S: 'Priorité dans le contexte indiqué',
   A: 'Gros gain avec les bons prérequis',
   B: 'Complément ou pari de niche',
+  C: 'Gains modestes dans le contexte',
+  D: 'Coût élevé pour le gain attendu',
+  E: 'Rendement encore incertain',
+  F: 'Échec pour l’objectif indiqué',
 };
 
 export const metaVerdicts = [
   {
-    id: 'domaine-productif', rank: 'S', art: 1, situation: 'Tout départ féodal avec des comtés à exploiter',
+    id: 'domaine-productif', rank: 'S', art: 1, category: 'economie', situation: 'Tout départ féodal avec des comtés à exploiter',
     title: 'Domaine productif + armée de métier', metric: 'Le meilleur plan par défaut pour tenir plusieurs générations',
     judge: 'Des comtés rentables détenus en propre financent les régiments et les guerres suivantes. Le rendement dépend surtout des terres que le prochain personnage gardera et du contrôle que tu rétablis après chaque conquête.',
     order: [
@@ -23,7 +34,7 @@ export const metaVerdicts = [
     links: [['Limite du domaine', './synergies/domaine-education/'], ['Garder les terres à la succession', '#meta/succession-solide']],
   },
   {
-    id: 'guerre-regiments-sieges', rank: 'S', art: 0, situation: 'Conquête militaire ordinaire',
+    id: 'guerre-regiments-sieges', rank: 'S', art: 0, category: 'guerre', situation: 'Conquête militaire ordinaire',
     title: 'Régiment ciblé + siège rapide', metric: 'À Connacht, 180 → 113 jours avec onagres et Ingénieur militaire',
     judge: 'Investis d’abord dans un régiment adapté à l’ennemi et au terrain. Après la victoire de terrain, accélère l’occupation. Tu exploites deux leviers distincts avec moins de risque qu’en construisant toute l’armée autour d’un seul modificateur.',
     order: [
@@ -37,7 +48,7 @@ export const metaVerdicts = [
     links: [['Comparaison des piquiers', '#mesure/combat-piquiers-contre-cavalerie'], ['Quatre variantes du siège', '#mesure/siege-connacht-ingenieur-onagres']],
   },
   {
-    id: 'effet-royaume-par-epee', rank: 'S', art: 0, situation: 'Frontière de foi hostile, armée déjà supérieure',
+    id: 'effet-royaume-par-epee', rank: 'S', art: 0, category: 'guerre', situation: 'Frontière de foi hostile, armée déjà supérieure',
     title: 'Par l’épée + guerres de royaume', metric: 'La meilleure accélération de conquête à grande échelle',
     judge: 'Le combo enlève le quota de guerre sainte de royaume. Son avantage est la taille des conquêtes suivantes. Une frontière de même foi ou des défenseurs plus forts réduisent fortement son intérêt.',
     order: [
@@ -51,7 +62,7 @@ export const metaVerdicts = [
     links: [['Conditions de Par l’épée', './synergies/guerres-par-epee/']],
   },
   {
-    id: 'ivar-mann-867', rank: 'S', art: 0, situation: 'Départ 867, Northern Lords',
+    id: 'ivar-mann-867', rank: 'S', art: 0, category: 'guerre', situation: 'Départ 867, Northern Lords',
     title: 'Ivar → royaume de Mann', metric: 'Armée d’événement, passage féodal et pillage dynastique sur 100 ans',
     judge: 'C’est mon meilleur choix pour bâtir un royaume nordique durable à partir de 867. La décision accélère la transition féodale et donne les moyens de gagner et financer les guerres suivantes.',
     order: [
@@ -67,7 +78,7 @@ export const metaVerdicts = [
     links: [['Dossier Mann', '#fiche/man'], ['Pillage féodal sans Mann', '#meta/pillage-feodal']],
   },
   {
-    id: 'haesteinn-867', rank: 'S', art: 0, situation: 'Départ 867, première conquête immédiate',
+    id: 'haesteinn-867', rank: 'S', art: 0, category: 'guerre', situation: 'Départ 867, première conquête immédiate',
     title: 'Hæsteinn → duché rentable avant sa succession', metric: '200 or, 2 000 prestige et une armée de départ dans les historiques',
     judge: 'Mon choix pour agir plus tôt qu’Ivar. Hæsteinn a déjà la trésorerie et les troupes d’une première guerre ambitieuse. Tu transformes cet avantage temporaire en comtés, en revenus et en régiments permanents.',
     order: [
@@ -82,7 +93,7 @@ export const metaVerdicts = [
     links: [['Consolidation du domaine', '#meta/domaine-productif'], ['Armée pour la suite', '#meta/guerre-regiments-sieges']],
   },
   {
-    id: 'obligations-capital', rank: 'A', art: 1, situation: 'Petit domaine, cours riches accessibles',
+    id: 'obligations-capital', rank: 'A', art: 1, category: 'economie', situation: 'Petit domaine, cours riches accessibles',
     title: 'Obligations dorées + maître-espion', metric: 'Des hameçons qui financent les premiers investissements',
     judge: 'Le meilleur raccourci de trésorerie si tu as une cour riche à fouiller dès le départ. La solvabilité compte davantage que la force du hameçon lorsque la cible manque d’or.',
     order: [
@@ -96,7 +107,7 @@ export const metaVerdicts = [
     links: [['Détail des paiements', './synergies/or-hamecons/'], ['Hameçon fort contre une faction', '#mesure/faction-alliance-exit-timed']],
   },
   {
-    id: 'chevaliers-focus', rank: 'A', art: 0, situation: 'Petite armée et plusieurs champions à forte Prouesse',
+    id: 'chevaliers-focus', rank: 'A', art: 0, category: 'guerre', situation: 'Petite armée et plusieurs champions à forte Prouesse',
     title: 'Deux atouts de Chevalerie, puis Seulement les forts', metric: '+200 points d’efficacité dans un profil féodal préparé',
     judge: 'Le meilleur investissement pour une armée riche en bons chevaliers. Prends les atouts d’abord. Le choix de tradition se justifie quand les chevaliers sont déjà le moteur de tes combats.',
     order: [
@@ -110,7 +121,7 @@ export const metaVerdicts = [
     links: [['Détail du cumul et prérequis', './synergies/chevaliers-elite/']],
   },
   {
-    id: 'construction-avant-prosperite', rank: 'A', art: 1, situation: 'Domaine stable, plusieurs chantiers prévus',
+    id: 'construction-avant-prosperite', rank: 'A', art: 1, category: 'economie', situation: 'Domaine stable, plusieurs chantiers prévus',
     title: 'Remises de construction avant les chantiers', metric: '60 → 51 or avec Marchés florissants au seuil mesuré à Mann',
     judge: 'La remise a le meilleur rendement quand tu vas construire plusieurs bâtiments payants. En début de règne, elle passe après le contrôle et le financement du premier actif rentable. Assidus change le calcul.',
     order: [
@@ -125,7 +136,7 @@ export const metaVerdicts = [
     links: [['Comparaison à Rouen', '#mesure/batir-moins-cher'], ['Détail des atouts de construction', './synergies/batir-moins-cher/']],
   },
   {
-    id: 'succession-solide', rank: 'A', art: 2, situation: 'Plusieurs héritiers et un domaine concentré',
+    id: 'succession-solide', rank: 'A', art: 2, category: 'dynastie', situation: 'Plusieurs héritiers et un domaine concentré',
     title: 'Succession du domaine + neutralisation des vassaux', metric: 'Garde tes terres rentables et limite la crise du nouveau règne',
     judge: 'C’est l’assurance de ton plan économique. La meilleure action change selon les lois de chaque titre. L’aperçu de succession vaut davantage qu’une règle universelle sur les dons.',
     order: [
@@ -139,7 +150,7 @@ export const metaVerdicts = [
     links: [['Don de comté et résultat', '#mesure/heritier-sous-haute-partition-don'], ['Chronologie de la faction', '#mesure/faction-alliance-exit-timed']],
   },
   {
-    id: 'acceleration-tech', rank: 'A', art: 3, situation: 'Une prise de pouvoir donne accès à une culture mieux dotée',
+    id: 'acceleration-tech', rank: 'A', art: 3, category: 'culture', situation: 'Une prise de pouvoir donne accès à une culture mieux dotée',
     title: 'Importer des innovations avant de les rechercher', metric: 'Normand puis Anglais peut réunir trois patrimoines d’innovations',
     judge: 'Quand les cultures ont des innovations différentes, un transfert en bloc dépasse l’attente de plusieurs découvertes successives. Le contrôle des titres et l’acceptation font de cette piste une stratégie de prise de pouvoir.',
     order: [
@@ -154,7 +165,7 @@ export const metaVerdicts = [
     links: [['Conditions de la chaîne culturelle', './synergies/innovations-normandes-anglaises/']],
   },
   {
-    id: 'intendant-noyau', rank: 'A', art: 1, situation: 'Incitation à développer un noyau de comtés sur la durée',
+    id: 'intendant-noyau', rank: 'A', art: 1, category: 'economie', situation: 'Incitation à développer un noyau de comtés sur la durée',
     title: 'Culture planifiée + Bureaucrates', metric: '159 → 131 jours jusqu’au palier suivant dans un essai',
     judge: 'La meilleure ligne documentée pour accélérer une tâche de développement précise. Elle devient rentable par la durée et demande une priorité dynastique. Pour une guerre imminente, investis d’abord dans l’armée et le domaine.',
     order: [
@@ -168,7 +179,7 @@ export const metaVerdicts = [
     links: [['Relevés mensuels et délai', '#mesure/intendant-bureaucrates']],
   },
   {
-    id: 'pillage-feodal', rank: 'A', art: 4, situation: 'Féodal côtier, petit domaine et cibles faciles à rejoindre',
+    id: 'pillage-feodal', rank: 'A', art: 4, category: 'guerre', situation: 'Féodal côtier, petit domaine et cibles faciles à rejoindre',
     title: 'Pirates chevronnés pour financer l’armée', metric: 'Pillage par mer rétabli et +25 points de capacité dans l’essai',
     judge: 'La meilleure alternative côtière à l’ouverture Mann si tu disposes de faibles voisins à piller. Les trajets, les captures et les retours déterminent le revenu net.',
     order: [
@@ -182,7 +193,7 @@ export const metaVerdicts = [
     links: [['Preuve d’accès au pillage', '#mesure/piraterie-apres-feodalisation']],
   },
   {
-    id: 'piete-conversion', rank: 'B', art: 2, situation: 'Changement de foi ciblé et coûteux',
+    id: 'piete-conversion', rank: 'B', art: 2, category: 'culture', situation: 'Changement de foi ciblé et coûteux',
     title: 'Apostat + Divinités étrangères', metric: '−125 points de modificateur, minimum de 250 piété dans les règles',
     judge: 'Excellent accès à une foi recherchée si ton projet en dépend. Le plan de conquête ou de succession après la conversion est la source du gain durable.',
     order: [
@@ -196,7 +207,7 @@ export const metaVerdicts = [
     links: [['Valeurs des trois paires', '#mesure/conversion-foi-apostat']],
   },
   {
-    id: 'regne-et-formation', rank: 'B', art: 2, situation: 'Campagne dynastique ou personnage proche du seuil de stress',
+    id: 'regne-et-formation', rank: 'B', art: 2, category: 'dynastie', situation: 'Campagne dynastique ou personnage proche du seuil de stress',
     title: 'Formation de l’héritier et gestion du stress', metric: 'Parenté II donne +3 points d’éducation dans l’archive',
     judge: 'Préparer les héritiers sur plusieurs règnes sécurise ton domaine. La suppression du stress est particulièrement utile si tes traits et tes amitiés te rapprochent déjà du seuil.',
     order: [
@@ -210,7 +221,7 @@ export const metaVerdicts = [
     links: [['Mesures du stress', '#mesure/stress-seuil-suppression']],
   },
   {
-    id: 'camp-combat', rank: 'B', art: 5, situation: 'Aventurier avec Routes vers le pouvoir',
+    id: 'camp-combat', rank: 'B', art: 5, category: 'sans-terre', situation: 'Aventurier avec Routes vers le pouvoir',
     title: 'Contrats, puis butin de combat avec les Écumeurs', metric: 'Revenu d’appoint conditionné par les guerres et les frais de camp',
     judge: 'Prends d’abord les contrats disponibles pour faire avancer le camp. Les revenus de bataille gagnent en intérêt quand tu combats déjà à bon compte ou que tu es déjà installé dans la zone.',
     order: [
@@ -223,7 +234,7 @@ export const metaVerdicts = [
     links: [['Gains des victoires', './synergies/or-victoires-ecumeurs/'], ['Rester près des batailles', './synergies/camp-or-batailles/']],
   },
   {
-    id: 'commerce-astrolabe', rank: 'B', art: 1, situation: 'Économie côtière ou commerce déjà actif',
+    id: 'commerce-astrolabe', rank: 'B', art: 1, category: 'economie', situation: 'Économie côtière ou commerce déjà actif',
     title: 'Astrolabe + marché avec demande', metric: '+1 portée de route et +5 % aux impôts maritimes',
     judge: 'Choisis cette spécialité quand le manque de portée coupe une route qui a déjà un surplus et une demande. Une commission seule ne garantit ni livraison profitable ni revenu mensuel.',
     order: [
@@ -237,7 +248,7 @@ export const metaVerdicts = [
     links: [['Règles de commerce', './synergies/commerce-astrolabe/']],
   },
   {
-    id: 'mandala-plafond', rank: 'B', art: 2, situation: 'Mandala déjà en place',
+    id: 'mandala-plafond', rank: 'B', art: 2, category: 'pouvoir', situation: 'Mandala déjà en place',
     title: 'Relève le plafond personnel avant de viser dévotion 8', metric: '35 vassaux au niveau 8 selon les règles',
     judge: 'Bon objectif pour le régime régional si tu as une route vers ces paliers. Le gouvernement définit le maximum possible, et le personnage doit encore déverrouiller les niveaux en pratique.',
     order: [
@@ -251,7 +262,7 @@ export const metaVerdicts = [
     links: [['Paliers de Mandala', './synergies/mandala-devotion/']],
   },
   {
-    id: 'fascination-methode', rank: 'B', art: 3, situation: 'Chef culturel, innovation déjà choisie',
+    id: 'fascination-methode', rank: 'B', art: 3, category: 'culture', situation: 'Chef culturel, innovation déjà choisie',
     title: 'Méthodique avant une réforme pour Bureaucratique', metric: 'Gain plus tôt dans l’essai, même total à 180 jours',
     judge: 'Prends Méthodique si ton plan passe déjà par Érudition. Conserve ton éthos si cette accélération est ton seul objectif.',
     order: [
@@ -263,4 +274,5 @@ export const metaVerdicts = [
     sources: ['common/lifestyle_perks/00_learning_2_scholarship_tree_perks.txt:206'],
     links: [['Chronologie des quatre profils', '#mesure/fascination-pologne-cumul']],
   },
+  ...warVerdicts, ...economyVerdicts, ...cultureVerdicts, ...powerVerdicts, ...activityVerdicts, ...limitVerdicts,
 ];

@@ -1,0 +1,38 @@
+export const powerVerdicts = [
+  {
+    id: 'arbitrage-local-corruption', rank: 'A', art: 1, category: 'pouvoir', situation: 'Dirigeant établi avec Arbitrage local et un comté affecté',
+    title: 'Arbitrage local pour assainir et légitimer', metric: 'Dans un essai : −300 prestige, +50 légitimité et une corruption retirée',
+    judge: 'Lorsque tu disposes du talent, arbitre dans un comté corrompu de ton territoire : la décision combine légitimité et traitement local.',
+    order: ['Débloque le talent Arbitrage local et vérifie le coût affiché.', 'Rends-toi dans un comté de ton territoire affecté par une corruption, puis prends la décision.', 'Compare le gain à tes autres besoins en prestige avant de recommencer après le délai.'],
+    gates: 'La décision exige un dirigeant établi, le talent et une position dans son territoire. Le coût varie notamment selon le rang et le gouvernement ; le résultat local dépend des effets applicables.',
+    evidence: 'Dans un profil isolé avec corruption préparée, le prestige passe de 2 700 à 2 400, la légitimité de 266 à 316 et la corruption est retirée. Le délai est actif.',
+    sources: ['common/decisions/00_lifestyle_decisions.txt:524'], links: [['Mesure de l’arbitrage', '#mesure/arbitrage-corruption-legitimite']],
+  },
+  {
+    id: 'celibat-pilotage-succession', rank: 'A', art: 1, category: 'dynastie', situation: 'Succession partageable et héritier déjà assuré',
+    title: 'Retenue pour espacer les naissances', metric: 'Trait ajouté puis retiré ; les deux décisions entrent en délai',
+    judge: 'Après avoir assuré un héritier, le célibat aide à limiter les naissances supplémentaires et donc la pression sur le partage. Garde une marge si ton héritier meurt.',
+    order: ['Obtiens le talent Retenue et examine les héritiers et les lois en vigueur.', 'Prends la décision de célibat si la succession est suffisamment sûre.', 'Abandonne le célibat si tu as besoin de nouveaux enfants, en tenant compte du délai avant un nouveau vœu.'],
+    gates: 'Les conditions des décisions et leurs délais s’appliquent. Le célibat ne réorganise pas les droits des enfants déjà nés et ne garantit pas une succession sans partage.',
+    evidence: 'Le banc accorde Retenue, exécute les deux décisions et constate le trait puis son retrait. Le second vœu est bloqué par le délai ; sa réactivation a été vérifiée après suppression contrôlée de ce délai.',
+    sources: ['common/decisions/00_lifestyle_decisions.txt:14', 'common/decisions/00_lifestyle_decisions.txt:90'], links: [['Essai des deux décisions', '#mesure/celibat-deux-decisions']],
+  },
+  {
+    id: 'attirance-choix-complot', rank: 'B', art: 1, category: 'pouvoir', situation: 'Choisir entre Séduction, Romance et Influence',
+    title: 'Vérifier les deux orientations avant Séduction', metric: '64 combinaisons contrôlées : Influence accessible dans chaque cas',
+    judge: 'L’attirance change les complots accessibles. Si Séduction est bloquée, vérifie Romance ou Influence au lieu de supposer que toute action personnelle est impossible.',
+    order: ['Examine les possibilités sur la cible avant de choisir ton complot.', 'Si la cible est attirée mais que ton personnage ne l’est pas, teste Romance ; si aucun ne l’est, vérifie Influence.', 'Compare ensuite les chances et les effets affichés pour ton objectif.'],
+    gates: 'Résultat limité à quatre adultes préparés dans une cour catholique et à la règle de mariage standard. Les autres conditions et les chances de succès restent distinctes.',
+    evidence: 'Dans la matrice, Séduction est accessible lorsque les deux attirances sont présentes, Romance lorsque celle de la cible est présente, et Influence dans les 64 cas. Ces observations concernent le démarrage, pas le succès.',
+    sources: ['common/schemes/scheme_types/seduce_scheme.txt:1'], links: [['Matrice des orientations', '#mesure/matrice-attirance-complots']],
+  },
+  {
+    id: 'cadeau-invitation-cour', rank: 'B', art: 1, category: 'pouvoir', situation: 'Personnage sans terre recherché pour la cour',
+    title: 'Comparer invitation directe et cadeau', metric: 'Deux cadeaux de 50 or dans un essai préparé',
+    judge: 'Consulte d’abord l’acceptation de l’invitation. Un cadeau peut améliorer l’opinion, mais son coût ne se justifie que si cela aide réellement à recruter un candidat utile.',
+    order: ['Trouve un candidat utile et vérifie les motifs d’acceptation de son invitation.', 'Si un supplément d’opinion peut changer sa réponse, compare le coût du cadeau à sa valeur pour ta cour.', 'Envoie le cadeau puis vérifie à nouveau l’invitation avant de la proposer.'],
+    gates: 'L’opinion ne suffit pas à garantir l’acceptation. Les règles de disponibilité et les autres motifs de refus restent applicables.',
+    evidence: 'Deux amis adultes sans terre étaient déjà invitables avant le cadeau dans le profil préparé ; chacun a reçu 50 or et rejoint la cour. Cet essai ne démontre pas que le cadeau a changé une réponse négative.',
+    sources: ['common/character_interactions/00_gift.txt:2', 'common/character_interactions/00_courtier_and_guest_interactions.txt:600'], links: [['Essai de recrutement', '#mesure/cadeaux-recrutement']],
+  },
+];

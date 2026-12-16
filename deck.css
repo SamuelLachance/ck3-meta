@@ -177,11 +177,32 @@ button:disabled { cursor: default; opacity: .38; }
 .tier-row[data-rank="S"], .rank-chip[data-rank="S"] { --tier-color: var(--green); --tier-bg: #303e2a; }
 .tier-row[data-rank="A"], .rank-chip[data-rank="A"] { --tier-color: var(--gold); --tier-bg: #423826; }
 .tier-row[data-rank="B"], .rank-chip[data-rank="B"] { --tier-color: var(--violet); --tier-bg: #352f41; }
+.tier-row[data-rank="C"] { --tier-color: #b2d6cf; --tier-bg: #233734; }
+.tier-row[data-rank="D"] { --tier-color: #ddcdb2; --tier-bg: #382f24; }
+.tier-row[data-rank="E"] { --tier-color: #c4cacc; --tier-bg: #292f32; }
+.tier-row[data-rank="F"] { --tier-color: var(--coral); --tier-bg: #412e2c; }
 .meta-intro { padding: 14px var(--pad); border-bottom: 1px solid var(--line); }
 .meta-intro p, .meta-situation { color: var(--muted); }
 .meta-situation { font-size: .7rem; font-weight: 620; }
 .meta-card h4 { font-family: var(--display); font-size: clamp(1rem, 1.65vw, 1.4rem); font-weight: 400; }
 .meta-card .tier-card-copy { gap: 6px; }
+.meta-shortcuts { padding-block-start: 8px; }
+.meta-filters { padding: 10px var(--pad); }
+.meta-count { color: var(--muted); padding: 2px var(--pad) 10px; }
+.meta-rank-index {
+  display: flex; flex-direction: column; min-inline-size: 0; gap: 10px;
+  padding: 15px var(--pad) 26px; overflow-wrap: anywhere;
+}
+:is(.meta-filters, .meta-rank-index) :is(input, select, button) {
+  min-inline-size: 0; max-inline-size: 100%; min-block-size: 36px; padding: 5px 8px;
+  border: 1px solid var(--line); border-radius: 4px; background: var(--raised); color: var(--ink); font: inherit;
+}
+:is(.meta-filters, .meta-rank-index) :is(input, select) { inline-size: 100%; }
+.meta-index-card { display: flex; flex-direction: column; gap: 6px; background: var(--raised); padding: 10px 13px; }
+.meta-index-card a { color: var(--green); }
+.meta-loop-table { min-inline-size: 0; overflow-x: auto; }
+.meta-loop-table table { border-collapse: collapse; inline-size: 100%; text-align: start; }
+.meta-loop-table :is(td, th) { border-bottom: 1px solid var(--line); padding: 6px; }
 .rank-meta {
   flex: 0 0 clamp(64px, 7.4vw, 116px);
   align-items: center;

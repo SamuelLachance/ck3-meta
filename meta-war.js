@@ -1,0 +1,38 @@
+export const warVerdicts = [
+  {
+    id: 'revendication-paix-blanche', rank: 'B', art: 0, category: 'guerre', situation: 'Revendication faible menacée par une succession',
+    title: 'Faire valoir une revendication avant la succession', metric: 'Une paix blanche peut rendre la revendication transmissible',
+    judge: 'Choisis cette solution si la conquête immédiate échoue mais que préserver la revendication pour ton héritier vaut le coût du conflit. Une victoire reste préférable si elle est accessible.',
+    order: ['Vérifie que la revendication et le casus belli permettent la déclaration, ainsi que les alliances adverses.', 'Déclare la guerre pour le titre revendiqué et cherche la victoire ; si elle devient irréaliste, examine les conditions de paix blanche.', 'Après la paix, vérifie la revendication et la trêve avant de préparer une nouvelle guerre ou la succession.'],
+    gates: 'La paix blanche doit être acceptée. Elle ne transfère pas le titre et entraîne une trêve ; compare ses coûts avec ceux de poursuivre la guerre.',
+    evidence: 'Dans le banc préparé avec le roi d’Écosse en 1066, une revendication faible octroyée par script devient forte après une paix blanche déclenchée par le banc. L’acceptation en campagne n’est pas mesurée.',
+    sources: ['common/casus_belli_types/00_claim.txt', 'common/scripted_effects/00_war_effects.txt'], links: [['Succession solide', '#meta/succession-solide']],
+  },
+  {
+    id: 'regiment-renfort-avant-guerre', rank: 'A', art: 0, category: 'guerre', situation: 'Trésorerie disponible avant une guerre difficile',
+    title: 'Agrandir le régiment avant de déclarer', metric: 'La capacité supplémentaire doit encore être remplie',
+    judge: 'Augmenter un régiment adapté prépare une force durable, à condition de prévoir son entretien et son temps de renfort. Vérifie ses effectifs réels avant de compter sur sa nouvelle taille.',
+    order: ['Choisis un régiment utile contre les troupes adverses et vérifie le coût de son agrandissement.', 'Agrandis-le avant la guerre, laisse ses effectifs se reconstituer et réserve de l’or pour son entretien.', 'Contrôle son effectif réel avant la déclaration et réduis les dépenses si le domaine ne peut pas soutenir l’armée.'],
+    gates: 'Le plafond de taille et les moyens disponibles limitent le plan. Le délai naturel et les coûts exacts dépendent du contexte.',
+    evidence: 'Un essai préparé agrandit un régiment d’infanterie légère et vérifie le plafond avec un effet de renfort artificiel ; il ne mesure pas le délai naturel de reconstitution.',
+    sources: ['common/men_at_arms_types/00_maa_types.txt'], links: [['Régiment ciblé et siège', '#meta/guerre-regiments-sieges']],
+  },
+  {
+    id: 'raid-retour-butin', rank: 'B', art: 0, category: 'guerre', situation: 'Pillage disponible et trajet de retour exposé',
+    title: 'Sécuriser le retour des pillards', metric: 'Le butin transporté doit être déposé pour devenir disponible',
+    judge: 'Un retour anticipé protège le produit des prises et peut financer la guerre suivante. Ce choix devient prioritaire lorsque l’armée transporte déjà beaucoup de butin et qu’une force ennemie approche.',
+    order: ['Vérifie que ton gouvernement ou ta culture autorise le pillage et choisis des cibles accessibles.', 'Surveille le butin porté, les ennemis et le trajet de retour pendant les prises.', 'Ramène les pillards déposer leur butin avant une nouvelle expédition ; compare ensuite la caisse aux frais engagés.'],
+    gates: 'La capacité, les risques de trajet et les règles de pillage varient selon la partie. Le solde de caisse évolue aussi avec les autres revenus et dépenses.',
+    evidence: 'Deux retours suivis dans une campagne 867 distinguent butin transporté, butin déposé et variation de caisse ; les expéditions peuvent concerner des personnages différents.',
+    sources: ['common/on_action/army_on_actions.txt', 'common/scripted_rules/00_rules.txt'], links: [['Pillage féodal', '#meta/pillage-feodal']],
+  },
+  {
+    id: 'infanterie-contre-levees', rank: 'A', art: 0, category: 'guerre', situation: 'Adversaire composé surtout de levées',
+    title: 'Privilégier les hommes d’armes contre les levées', metric: 'Comparer la qualité des troupes à effectifs égaux',
+    judge: 'Une armée professionnelle peut valoir son entretien face à des levées nombreuses. C’est un bon investissement durable si le domaine peut l’entretenir ; adapte le choix quand l’ennemi possède ses propres régiments.',
+    order: ['Inspecte la composition adverse et les revenus qui financeront le régiment.', 'Recrute ou renforce un régiment de combat, puis attends ses renforts avant de déclarer.', 'Engage sur un terrain favorable et conserve assez de troupes pour occuper les forts après la bataille.'],
+    gates: 'Terrain, commandants, taille et contres changent le résultat. Une armée professionnelle coûte davantage et ne remplace pas à elle seule les engins de siège.',
+    evidence: 'Le banc oppose une infanterie lourde à des levées à effectif égal à Dublin, sans commandants ; terrain et avantage défensif restent inclus dans cette bataille préparée.',
+    sources: ['common/men_at_arms_types/00_maa_types.txt', 'events/harm_events.txt'], links: [['Régiment ciblé et siège', '#meta/guerre-regiments-sieges']],
+  },
+];

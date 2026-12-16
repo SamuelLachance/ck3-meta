@@ -1,0 +1,38 @@
+export const activityVerdicts = [
+  {
+    id: 'pelerinage-heritage-voyage', rank: 'A', art: 1, category: 'activites', situation: 'Dynastie qui voyage et organise des pèlerinages',
+    title: 'Héritage des activités + pèlerinages', metric: '+50 % d’expérience de pèlerin et de voyageur',
+    judge: 'Cet héritage rentabilise les voyages répétés de la dynastie. Il accélère deux progressions distinctes, mais demande de consacrer de la renommée à cette branche.',
+    order: ['Débloque le premier héritage de la branche Activités.', 'Choisis des pèlerinages accessibles et construis des itinéraires passant par des points d’intérêt.', 'Profite des voyages suivants pour progresser en pèlerin et en voyageur.'],
+    gates: 'Tours and Tournaments est requis pour choisir cet héritage. Les gains dépendent des occasions de voyager et de l’expérience réellement reçue.',
+    evidence: 'Le script attribue séparément +0,5 aux multiplicateurs de gain d’expérience de pèlerin et de voyageur. Ce sont des valeurs scriptées, pas une mesure de partie.',
+    sources: ['common/dynasty_perks/01_ep2_dynasty_perks.txt:29'], links: [],
+  },
+  {
+    id: 'voyage-universite-experience', rank: 'A', art: 1, category: 'activites', situation: 'Itinéraire passant près d’une université ou d’un lieu de savoir',
+    title: 'Détour par un lieu de savoir', metric: 'Expérience de mode de vie et de voyageur à la visite',
+    judge: 'Un détour court peut faire progresser simultanément le mode de vie actif et le trait de voyageur. Compare toutefois le détour et les dangers au gain attendu.',
+    order: ['Repère un bâtiment spécial identifié comme lieu de savoir sur la carte de voyage.', 'Trace ton itinéraire par sa province avant de partir.', 'Visite le point pendant ton voyage pour recevoir les effets prévus.'],
+    gates: 'La province doit contenir un bâtiment portant le marqueur de point d’intérêt de savoir. Les risques et le temps supplémentaires dépendent du trajet.',
+    evidence: 'Le script sélectionne l’expérience selon le mode de vie actif, puis appelle un gain de voyageur avec MIN 3 et MAX 5 ; les valeurs finales dépendent des effets et modificateurs applicables.',
+    sources: ['common/travel/point_of_interest_types/travel_point_of_interest_types.txt:265'], links: [],
+  },
+  {
+    id: 'chasse-festin-heritage', rank: 'B', art: 1, category: 'activites', situation: 'Dynastie qui répète chasses et festins',
+    title: 'Héritage des activités + chasses et festins', metric: '+50 % de gain d’expérience de chasseur et de fêtard',
+    judge: 'La branche Activités devient plus intéressante si plusieurs membres utilisent régulièrement ces deux activités. Le gain est progressif et ne rembourse pas immédiatement la renommée dépensée.',
+    order: ['Progresse dans la branche dynastique Activités jusqu’à cet héritage.', 'Participe aux chasses et festins accessibles lorsque leur coût convient à ton budget.', 'Répète les activités au fil des règnes pour exploiter les deux bonus.'],
+    gates: 'Tours and Tournaments est requis pour choisir l’héritage ; son rang dans la branche impose les héritages précédents.',
+    evidence: 'Le script de l’héritage ep2_activities_legacy_4 donne +0,5 aux multiplicateurs d’expérience des modes de vie chasseur et fêtard. Aucun résultat de partie n’est supposé.',
+    sources: ['common/dynasty_perks/01_ep2_dynasty_perks.txt:78'], links: [],
+  },
+  {
+    id: 'errance-preparation-voyage', rank: 'B', art: 1, category: 'sans-terre', situation: 'Personnage ayant accès au style de vie Errance et voyageant souvent',
+    title: 'Préparer les longs trajets', metric: '+10 sécurité de voyage et +25 % durée des provisions',
+    judge: 'La première aptitude de la branche Voyageur renforce les trajets avant de viser des destinations plus éloignées. Elle réduit une partie du risque sans garantir un voyage sûr.',
+    order: ['Choisis le style de vie Errance et débloque la première aptitude de la branche Voyageur.', 'Vérifie le danger et les provisions avant de choisir une route.', 'Combine le bonus avec un itinéraire adapté aux terrains traversés.'],
+    gates: 'Il faut avoir accès au style de vie Errance et dépenser un point dans cette aptitude. La sécurité reste dépendante des dangers et des autres modificateurs.',
+    evidence: 'Le script well_prepared_perk applique supply_duration = 0.25 et character_travel_safety = 10. Ces chiffres sont des modificateurs scriptés.',
+    sources: ['common/lifestyle_perks/00_wanderer_2_wayfarer_tree_perks.txt:3'], links: [],
+  },
+];

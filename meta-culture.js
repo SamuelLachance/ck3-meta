@@ -1,0 +1,38 @@
+export const cultureVerdicts = [
+  {
+    id: 'iles-nordiques-gaels', rank: 'A', art: 0, category: 'culture', situation: 'Dirigeant nordique implanté dans les Îles',
+    title: 'Former la culture viking-gaëlle', metric: 'Réunit les innovations nordiques et gaéliques déjà acquises',
+    judge: 'Une décision régionale transforme une implantation insulaire en culture commune et récupère les innovations des deux parents. Sa valeur augmente si leurs recherches sont complémentaires.',
+    order: ['Contrôle entièrement les duchés des Îles et des Îles occidentales.', 'Garde au moins un comté gaélique dans ces duchés, puis termine tes guerres.', 'Prends la décision et vérifie les innovations et traditions obtenues avant de planifier tes investissements.'],
+    gates: 'Le dirigeant doit être de culture nordique, libre et en paix. La décision unique doit encore être disponible ; le comté gaélique conditionne son affichage.',
+    evidence: 'Le script copie toutes les innovations des cultures nordique et gaélique et convertit le fondateur. La conversion régionale des comtés suit ses propres conditions.',
+    sources: ['common/decisions/80_major_decisions_british_isles.txt:1076', 'common/decisions/80_major_decisions_british_isles.txt:1162'], links: [],
+  },
+  {
+    id: 'clan-unite-fiscalite', rank: 'B', art: 1, category: 'culture', situation: 'Chef de maison clanique avec unité impassible',
+    title: 'Ouvrir la fiscalité par l’unité', metric: 'Modificateur de maison sur dix ans, délai de vingt ans',
+    judge: 'Cette décision valorise une unité élevée si la piété disponible et les membres de la maison rendent le coût acceptable. Le gain mensuel effectif dépend de la situation.',
+    order: ['Augmente l’unité de maison jusqu’au niveau qui autorise la décision.', 'Compare son coût en piété à tes autres projets religieux.', 'Active la décision et laisse le délai se terminer avant de prévoir une nouvelle utilisation.'],
+    gates: 'Il faut être chef de maison et satisfaire le paramètre d’unité. Le coût clanique augmente avec le nombre de membres possessionnés de la maison.',
+    evidence: 'Dans le scénario fatimide préparé, l’unité 60 ne permettait pas la décision ; à 100, elle coûtait 260 piété. Le revenu relevé le lendemain ne changeait pas : ce test ne mesure pas le gain sur dix ans.',
+    sources: ['common/decisions/00_unity_decisions.txt:240'], links: [['Mesure de fiscalité', '#mesure/clan-fiscalite-unite-delai']],
+  },
+  {
+    id: 'byzance-candidature-theme', rank: 'B', art: 1, category: 'culture', situation: 'Byzance administrative, succession d’un thème disputée',
+    title: 'Soutenir un candidat au thème', metric: 'Influence contre position dans une succession administrative',
+    judge: 'Surveille un thème intéressant et compare les candidats avant de dépenser ton influence. Une nomination peut donner accès au gouvernement sans conquérir le territoire.',
+    order: ['Ouvre la succession du thème et identifie un candidat admissible.', 'Compare son classement, le coût proposé et le plafond de ton investissement.', 'Soutiens sa candidature si le thème vaut cette influence, puis surveille la succession.'],
+    gates: 'Routes du pouvoir et gouvernement administratif nécessaires ; le titre, le candidat et le rang doivent satisfaire les conditions de nomination. Le classement peut évoluer avant la vacance.',
+    evidence: 'Le script vérifie le titre à nomination et plafonne certains investissements. Le scénario archivé est partiel : le DLC et Byzance administrative étaient absents du profil ; aucune nomination réussie n’y a été mesurée.',
+    sources: ['common/character_interactions/06_ep3_interactions.txt:65', 'common/character_interactions/06_ep3_interactions.txt:121'], links: [['Protocole administratif', '#mesure/administration-investissement-nomination']],
+  },
+  {
+    id: 'hybridation-innovations', rank: 'A', art: 1, category: 'culture', situation: 'Deux cultures voisines avec innovations complémentaires',
+    title: 'Hybrider pour réunir les innovations', metric: 'Les acquis des deux parents dans une nouvelle culture',
+    judge: 'L’hybridation peut éviter de rechercher à nouveau des innovations déjà connues du voisin. Choisis les traditions selon les conditions affichées et prévois le délai avant une autre union.',
+    order: ['Compare les innovations et traditions des deux cultures ainsi que les conditions d’hybridation.', 'Améliore leur acceptation et assure la présence territoriale requise.', 'Crée la culture hybride, puis construis ton plan autour des choix effectivement disponibles.'],
+    gates: 'L’éligibilité, les traditions sélectionnables et le coût dépendent du contexte. Une seconde hybridation immédiate est bloquée par le délai ; ne suppose pas une cascade instantanée.',
+    evidence: 'Le scénario préparé avec un dirigeant IA a transmis deux innovations distinctes et bloqué une seconde union immédiate. Le coût IA nul observé ne démontre pas le coût du joueur.',
+    sources: ['common/decisions/10_culture_conversion_decisions.txt:35'], links: [['Mesure de l’hybridation', '#mesure/hybridation-cascade']],
+  },
+];

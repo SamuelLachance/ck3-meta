@@ -6,6 +6,8 @@ import { strategies } from './strategies.js';
 import { patch } from './patch-data.js';
 import { renderTheory } from './theory.js';
 import { metaFingerprint, metaTiers, metaVerdicts } from './meta-verdicts.js';
+import { renderRankIndex } from './rank-index.js';
+import { renderLoopProjections } from './loop-projections.js';
 
 const slides = [...coreSlides, ...extraSlides, ...rulesSlides];
 const byId = id => document.getElementById(id);
@@ -374,28 +376,63 @@ function compactCard(strategy) {
 function metaBoard() {
   const section = node('section', 'meta-board');
   const intro = node('div', 'meta-intro');
-  intro.append(node('h2', '', 'Les stratégies à privilégier'),
-    node('p', '', 'Classement par vitesse, coût de mise en place et gain sur plusieurs guerres ou plusieurs règnes.'));
-  section.append(intro);
-  for (const [rank, label] of Object.entries(metaTiers)) {
-    const row = node('section', 'tier-row');
-    row.dataset.rank = rank;
-    row.setAttribute('aria-label', 'Rang ' + rank + ' · ' + label);
-    const heading = node('h3', 'rank-meta');
-    heading.append(node('strong', '', rank), node('small', '', label));
-    const pile = node('div', 'tier-cards');
-    for (const verdict of currentVerdicts.filter(item => item.rank === rank)) {
-      const card = link('', '#meta/' + verdict.id);
-      card.className = 'tier-card meta-card';
-      const copy = node('div', 'tier-card-copy');
-      copy.append(node('span', 'meta-situation', verdict.situation), node('h4', '', verdict.title),
-        node('p', 'card-metric', verdict.metric));
-      card.append(art(verdict.art, 'tier-card-thumb'), copy);
-      pile.append(card);
+  intro.append(node('h2', '', 'Stratégies classées de S à F'),
+    node('p', '', 'Le rang tient compte du bénéfice, du délai, des coûts et du contexte décrit dans chaque fiche.'));
+  const shortcuts = node('div', 'coverage-links meta-shortcuts');
+  shortcuts.append(link('Classement calculé de toutes les pistes recensées', '#classement/calcule'),
+    link('Simulations de boucles à partir des archives', '#classement/simulations'));
+  intro.append(shortcuts);
+  const filters = node('div', 'theory-controls meta-filters');
+  const [domainLabel, domain] = makeSelect('meta-domain', 'Domaine');
+  const [rankLabel, tier] = makeSelect('meta-tier', 'Rang');
+  domain.setAttribute('aria-label', 'Domaine du plan');
+  tier.setAttribute('aria-label', 'Rang du plan');
+  for (const [key, label] of categories) domain.append(new Option(label, key));
+  tier.append(new Option('Tous', 'tout'));
+  for (const [rank, label] of Object.entries(metaTiers)) tier.append(new Option(rank + ' · ' + label, rank));
+  const searchLabel = node('label', '', 'Stratégie ou objectif');
+  const search = node('input');
+  search.type = 'search';
+  searchLabel.append(search);
+  filters.append(domainLabel, rankLabel, searchLabel);
+  const status = node('p', 'meta-count');
+  status.setAttribute('role', 'status');
+  const rows = node('div');
+  section.append(intro, filters, status, rows);
+  const fold = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  function render() {
+    const terms = fold(search.value).trim().split(/\s+/).filter(Boolean);
+    const visible = currentVerdicts.filter(entry => (domain.value === 'tout' || entry.category === domain.value) &&
+      (tier.value === 'tout' || entry.rank === tier.value) &&
+      terms.every(term => fold([entry.title, entry.situation, entry.metric, entry.judge].join(' ')).includes(term)));
+    status.textContent = number.format(visible.length) + ' fiches sur ' + number.format(currentVerdicts.length);
+    rows.replaceChildren();
+    for (const [rank, label] of Object.entries(metaTiers)) {
+      const matches = visible.filter(entry => entry.rank === rank);
+      if (!matches.length) continue;
+      const row = node('section', 'tier-row');
+      row.dataset.rank = rank;
+      row.setAttribute('aria-label', 'Rang ' + rank + ' · ' + label);
+      const heading = node('h3', 'rank-meta');
+      heading.append(node('strong', '', rank), node('small', '', label));
+      const pile = node('div', 'tier-cards');
+      for (const verdict of matches) {
+        const card = link('', '#meta/' + verdict.id);
+        card.className = 'tier-card meta-card';
+        const copy = node('div', 'tier-card-copy');
+        copy.append(node('span', 'meta-situation', verdict.situation), node('h4', '', verdict.title),
+          node('p', 'card-metric', verdict.metric));
+        card.append(art(verdict.art, 'tier-card-thumb'), copy);
+        pile.append(card);
+      }
+      row.append(heading, pile);
+      rows.append(row);
     }
-    row.append(heading, pile);
-    section.append(row);
   }
+  domain.addEventListener('change', render);
+  tier.addEventListener('change', render);
+  search.addEventListener('input', render);
+  render();
   return section;
 }
 
@@ -620,13 +657,23 @@ function pointsSection(title, values, ordered = false) {
 
 function measuredSheet(id) {
   const finding = measuredFindings.get(id);
+  const receipt = productionAudit?.measures.find(item => item.id === id);
   const article = folio('screen');
   const back = link('← Tier list', panelHref('synthese'));
   back.className = 'back-link';
-  article.append(banner({title: finding?.title || 'Mesure indisponible', subtitle: finding?.summary,
+  article.append(banner({title: finding?.title || receipt?.title || 'Mesure indisponible', subtitle: finding?.summary || receipt?.label,
     kicker: patch.label + ' · ' + patch.version, picture: panelArt.personnages, aside: back}));
   if (finding) {
     article.append(pointsSection('Résultats', finding.facts), pointsSection('Portée des preuves', [finding.scope]));
+  } else if (receipt) {
+    article.append(pointsSection('Portée de l’essai', [receipt.scope, ...(receipt.notes || [])]));
+    for (const [phase, step] of Object.entries(receipt.steps || {})) {
+      const values = Object.entries(step.values || {}).map(([key, value]) =>
+        key.replaceAll('_', ' ') + ' · ' + (typeof value === 'number' ? number.format(value) : value));
+      const checks = Object.entries(step.checks || {}).map(([key, value]) =>
+        key.replaceAll('_', ' ') + ' · ' + (value === 'pass' ? 'confirmé' : value === 'fail' ? 'échoué' : value));
+      if (values.length || checks.length) article.append(pointsSection(phase.replace(/[_-]/g, ' '), [...values, ...checks]));
+    }
   }
   return article;
 }
@@ -727,11 +774,28 @@ function legacySheet(id) {
   return article;
 }
 
+function fullRankSheet(route) {
+  const article = folio('screen');
+  const isSimulation = route.view === 'simulations';
+  const back = link('← Stratégies détaillées', panelHref('synthese'));
+  back.className = 'back-link';
+  article.append(banner({title: isSimulation ? 'Simulations de boucles' : 'Classement calculé S à F',
+    subtitle: isSimulation ? 'Projections hors jeu à partir des journaux et des règles du patch.' :
+      'Cumuls, prérequis et retours recensés. Filtre par rang, domaine ou niveau de preuve.',
+    picture: panelArt.catalogue, kicker: patch.label + ' · ' + patch.version, aside: back}));
+  article.append(isSimulation ? renderLoopProjections({patch}) :
+    renderRankIndex({patch, reference: route.reference, verdicts: currentVerdicts}));
+  return article;
+}
+
 function parseRoute() {
   const [key, option, reference] = location.hash.slice(1).split('/');
   if (detailPage && byStrategy.has(detailPage)) return {kind: 'strategy', id: detailPage, panel: panelByGroup[byStrategy.get(detailPage).group]};
   if (key === 'theories') return {kind: 'theory', mode: option || 'cumuls', reference, panel: 'catalogue'};
   if (key === 'meta' && byVerdict.has(option)) return {kind: 'meta', id: option, panel: 'synthese'};
+  if (key === 'classement' && ['calcule', 'simulations'].includes(option)) {
+    return {kind: 'ranking', view: option, reference, panel: 'synthese'};
+  }
   if (key === 'mesure' && /^[a-z0-9-]+$/.test(option || '')) return {kind: 'finding', id: option, panel: 'synthese'};
   if (key === 'fiche' && byLegacy.has(option)) return {kind: 'legacy', id: option, panel: archiveHome.get(option) || 'catalogue'};
   if (aliases[key] && byStrategy.has(aliases[key])) return {kind: 'strategy', id: aliases[key], panel: panelByGroup[byStrategy.get(aliases[key]).group]};
@@ -747,6 +811,7 @@ function renderStage(route = parseRoute(), force = false) {
   activeRoute = route;
   lastRoute = serialized;
   const page = route.kind === 'theory' ? renderTheory({patch, mode: route.mode, option: route.reference}) :
+    route.kind === 'ranking' ? fullRankSheet(route) :
     route.kind === 'meta' ? metaSheet(route.id) : route.kind === 'strategy' ? strategySheet(route.id) : route.kind === 'legacy' ?
     legacySheet(route.id) : route.kind === 'finding' ? measuredSheet(route.id) : renderPanel(route.id, route.filter);
   const scrollTop = force ? stage.scrollTop : 0;
@@ -838,5 +903,5 @@ Promise.all([
       }
     }
   }
-  if (activeRoute.kind !== 'theory' && (productionAudit || evidence.size || measuredFindings.size)) renderStage(activeRoute, true);
+  if (!['theory', 'ranking'].includes(activeRoute.kind) && (productionAudit || evidence.size || measuredFindings.size)) renderStage(activeRoute, true);
 });
