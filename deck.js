@@ -273,9 +273,12 @@ const aliases = {
   rites: 'grands-rites-en-reseau', influence: 'influence-a-la-cour',
   'errance-prosperite': 'errance-par-comte', 'tactiques-voyage': 'tactiques-monuments',
 };
-const statusNames = {moteur: 'Moteur', partiel: 'Moteur partiel', script: 'Script', essai: 'À tester'};
+const statusNames = {partiel: 'Portée mesurée', script: 'Script', essai: 'À tester'};
 const tiers = {S: 'Prioritaire', A: 'Fort', B: 'Situatif'};
 const evidence = new Map();
+const auditedCases = new Map();
+const measuredFindings = new Map();
+let productionAudit;
 const detailPage = document.body.dataset.detailId || '';
 const buildMatches = patch.version === editorialPatch && patch.fingerprint === editorialFingerprint;
 let candidateRequest;
@@ -297,9 +300,11 @@ function badge(status) {
 }
 
 function proofStatus(item) {
+  if (auditedCases.has(item.id)) return 'partiel';
   if (!buildMatches) return 'essai';
-  if (evidence.has(item.id)) return evidence.get(item.id).scope === 'partial' ? 'partiel' : 'moteur';
-  return item.status === 'moteur' ? 'moteur' : item.status === 'essai' ? 'essai' : 'script';
+  const legacyMeasure = evidence.has(item.id) || (item.id === 'chevaliers-elite' && Number.isFinite(patch.engineKnightPoints));
+  if (!productionAudit && legacyMeasure) return 'partiel';
+  return ['moteur', 'partiel', 'essai'].includes(item.status) ? 'essai' : 'script';
 }
 
 function panelHref(panel, filter = '') {
@@ -308,6 +313,10 @@ function panelHref(panel, filter = '') {
 
 function strategyHref(id) {
   return './synergies/' + id + '/';
+}
+
+function findingHref(id) {
+  return './#mesure/' + id;
 }
 
 function banner({title, subtitle, kicker, picture, strategy, parent, aside}) {
@@ -358,9 +367,26 @@ function compactCard(strategy) {
   return anchor;
 }
 
+function measuredCards() {
+  const section = node('section', 'combo-section');
+  section.append(node('h2', '', 'Mesures en jeu'));
+  const cards = node('div', 'tier-cards');
+  for (const row of measuredFindings.values()) {
+    const card = link('', findingHref(row.id));
+    card.className = 'tier-card';
+    const thumb = art(panelArt.personnages, 'tier-card-thumb');
+    const copy = node('div', 'tier-card-copy');
+    copy.append(node('h3', '', row.title), node('p', 'card-metric', row.summary));
+    card.append(thumb, copy);
+    cards.append(card);
+  }
+  section.append(cards);
+  return section;
+}
+
 function routeLegend() {
   const legend = node('div', 'route-legend');
-  for (const [label, status] of [['Moteur vérifié', 'moteur'], ['Moteur partiel', 'partiel'], ['Script vérifié', 'script'], ['Essai requis', 'essai']]) {
+  for (const [label, status] of [['Portée mesurée', 'partiel'], ['Observé dans les scripts', 'script'], ['Essai requis', 'essai']]) {
     const item = node('span', '', '');
     item.dataset.status = status;
     item.append(node('span', 'legend-dot'), label);
@@ -498,7 +524,18 @@ function renderData() {
     ['Matrice des profils', './data/profiles.json'], ['Couverture par domaine', './data/coverage.json'],
     ['Index des actions', './data/actions.csv'], ['Preuves du moteur', './data/engine-evidence.json'],
   ]) documents.append(link(label, address));
-  if (evidence.size) documents.append(link('Nouveaux essais moteur', './data/engine-addendum.json'));
+  if (productionAudit) {
+    section.append(node('p', '', numberOrDash(productionAudit.measures.length) + ' cas relus dans les journaux du moteur · ' +
+      numberOrDash(productionAudit.queues.returns) + ' retours du graphe à examiner en partie.'));
+    const surveys = productionAudit.surveys || {};
+    const coverage = [
+      [surveys.decision?.checks, 'conditions de décision'], [surveys.interaction?.checks, 'contrôles d’interaction'],
+      [surveys.interaction?.activity_checks, 'contrôles d’activité'], [surveys.building?.checks, 'contrôles de construction'],
+    ].filter(([value]) => Number.isSafeInteger(value) && value > 0);
+    if (coverage.length) section.append(node('p', '', coverage.map(([value, label]) => `${number.format(value)} ${label}`).join(' · ')));
+    documents.append(link('Audit et portées mesurées', './data/production-audit.json'));
+  }
+  if (evidence.size) documents.append(link('Essais moteur précédents', './data/engine-addendum.json'));
   section.append(documents);
   return section;
 }
@@ -522,6 +559,7 @@ function renderPanel(id, selected) {
   article.append(banner({title: headline, subtitle: hints[id], kicker: patch.label + ' · ' + patch.version, picture: panelArt[id], aside}));
   if (id === 'catalogue') article.append(renderData(), archiveLinks(panels, true));
   else {
+    if (id === 'synthese' && selected === 'tout' && measuredFindings.size) article.append(measuredCards());
     article.append(renderTierBoard(id, selected));
     if (id !== 'synthese') article.append(archiveLinks([panel]));
   }
@@ -537,10 +575,25 @@ function pointsSection(title, values, ordered = false) {
   return section;
 }
 
+function measuredSheet(id) {
+  const finding = measuredFindings.get(id);
+  const article = folio('screen');
+  const back = link('← Tier list', panelHref('synthese'));
+  back.className = 'back-link';
+  article.append(banner({title: finding?.title || 'Mesure indisponible', subtitle: finding?.summary,
+    kicker: patch.label + ' · ' + patch.version, picture: panelArt.personnages, aside: back}));
+  if (finding) {
+    article.append(pointsSection('Mesures', finding.facts), pointsSection('Conditions de l’essai', [finding.scope]));
+  }
+  return article;
+}
+
 function verification(strategy) {
   const measured = evidence.get(strategy.id);
+  const audited = auditedCases.get(strategy.id);
   let points = [...(strategy.checks || [])];
-  if (buildMatches && measured?.summary) points = [measured.summary, ...points];
+  if (audited?.scope) points = [audited.scope, ...points];
+  else if (buildMatches && !productionAudit && measured?.summary) points = [measured.summary, ...points];
   return points;
 }
 
@@ -564,6 +617,9 @@ function strategySheet(id) {
       if (info) documents.append(link(info.title + ' · fiche complète', './#fiche/' + id));
     });
     references.append(documents);
+  }
+  if (auditedCases.has(strategy.id)) {
+    references.append(link('Mesure et références vérifiées', './data/production-audit.json'));
   }
   if (evidence.has(strategy.id)) {
     const raw = node('details', 'refs');
@@ -606,6 +662,7 @@ function legacySheet(id) {
 function parseRoute() {
   const [key, option] = location.hash.slice(1).split('/');
   if (detailPage && byStrategy.has(detailPage)) return {kind: 'strategy', id: detailPage, panel: panelByGroup[byStrategy.get(detailPage).group]};
+  if (key === 'mesure' && /^[a-z0-9-]+$/.test(option || '')) return {kind: 'finding', id: option, panel: 'synthese'};
   if (key === 'fiche' && byLegacy.has(option)) return {kind: 'legacy', id: option, panel: archiveHome.get(option) || 'catalogue'};
   if (aliases[key] && byStrategy.has(aliases[key])) return {kind: 'strategy', id: aliases[key], panel: panelByGroup[byStrategy.get(aliases[key]).group]};
   if (key !== 'depart' && key !== 'couverture' && byStrategy.has(key)) return {kind: 'strategy', id: key, panel: panelByGroup[byStrategy.get(key).group]};
@@ -620,7 +677,7 @@ function renderStage(route = parseRoute(), force = false) {
   activeRoute = route;
   lastRoute = serialized;
   const page = route.kind === 'strategy' ? strategySheet(route.id) : route.kind === 'legacy' ?
-    legacySheet(route.id) : renderPanel(route.id, route.filter);
+    legacySheet(route.id) : route.kind === 'finding' ? measuredSheet(route.id) : renderPanel(route.id, route.filter);
   const scrollTop = force ? stage.scrollTop : 0;
   stage.replaceChildren(page);
   stage.scrollTop = scrollTop;
@@ -680,15 +737,35 @@ document.addEventListener('keydown', event => {
   }
 });
 renderStage();
-if (buildMatches) {
-  fetch('./data/engine-addendum.json')
-    .then(result => result.ok ? result.json() : null)
-    .then(result => {
-      if (!result || result.checksum !== patch.checksum || result.version !== patch.version) return;
-      for (const row of result.measurements || []) {
-        if (row.status === 'pass' && byStrategy.has(row.id)) evidence.set(row.id, row);
+const productionData = path => fetch(path).then(result => result.ok ? result.json() : null).catch(() => null);
+const samePatch = result => result && result.checksum === patch.checksum && result.version === patch.version;
+Promise.all([
+  patch.productionAudit ? productionData('./data/production-audit.json') : null,
+  buildMatches ? productionData('./data/engine-addendum.json') : null,
+  patch.findings ? productionData('./data/measured-findings.json') : null,
+]).then(([manifest, addendum, findings]) => {
+  if (samePatch(manifest) && manifest.schema === 1 && manifest.integrity === 'verified' &&
+      typeof manifest.fingerprint === 'string' && manifest.fingerprint.slice(0, 12) === patch.fingerprint &&
+      Array.isArray(manifest.measures) && manifest.queues) {
+    productionAudit = manifest;
+    for (const row of manifest.measures) {
+      if (['pass', 'partial'].includes(row.status) && byStrategy.has(row.id)) auditedCases.set(row.id, row);
+    }
+  }
+  if (!productionAudit && samePatch(addendum) && Array.isArray(addendum.measurements)) {
+    for (const row of addendum.measurements) {
+      if (row.status === 'pass' && byStrategy.has(row.id)) evidence.set(row.id, row);
+    }
+  }
+  if (samePatch(findings) && findings.schema === 1 && typeof findings.fingerprint === 'string' &&
+      findings.fingerprint.slice(0, 12) === patch.fingerprint && Array.isArray(findings.findings)) {
+    for (const row of findings.findings) {
+      if (row && ['pass', 'partial'].includes(row.proof) && /^[a-z0-9-]+$/.test(row.id || '') &&
+          typeof row.title === 'string' && typeof row.summary === 'string' &&
+          typeof row.scope === 'string' && Array.isArray(row.facts) && row.facts.every(fact => typeof fact === 'string')) {
+        measuredFindings.set(row.id, row);
       }
-      if (evidence.size) renderStage(activeRoute, true);
-    })
-    .catch(() => {});
-}
+    }
+  }
+  if (productionAudit || evidence.size || measuredFindings.size) renderStage(activeRoute, true);
+});
