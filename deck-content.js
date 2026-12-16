@@ -1,3 +1,6 @@
+export const editorialPatch = '1.21.2';
+export const editorialFingerprint = '0a67d624859b';
+
 export const slides = [
   {
     id: "depart",

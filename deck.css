@@ -44,6 +44,7 @@ button:disabled { cursor: default; opacity: .42; }
   gap: clamp(14px, 2.3vh, 28px);
 }
 .slide::after { content: ""; z-index: -1; position: absolute; right: 18px; top: 18px; width: 48px; height: 48px; border-top: 1px solid #8d757a; border-right: 1px solid #8d757a; }
+.patch-notice { margin: 0; padding: 8px 11px; border: 1px solid #78636b; border-radius: 6px; color: var(--gold); font-size: .9rem; }
 .slide-intro { background: radial-gradient(ellipse at 92% 48%, #593945 0%, transparent 48%), linear-gradient(130deg, #1d1c28, #282536 67%, #2d2531); }
 .slide h1 { margin: 6px 0 0; font: 400 clamp(2.5rem, 5.55vw, 6rem)/.99 var(--display); letter-spacing: -.065em; max-width: 21ch; text-wrap: balance; }
 .slide:not(.slide-intro) h1 { font-size: clamp(2.25rem, 4.4vw, 4.6rem); }
@@ -109,10 +110,10 @@ dialog::backdrop { background: #100e1ad0; }
 .outline-grid b { color: var(--coral); }
 .coverage-links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
 .coverage-links a { font-size: .9rem; }
-.profile-tool { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.profile-tool label { color: var(--muted); }
-.profile-tool select { font: inherit; background: var(--slide-deep); color: var(--ink); border: 1px solid var(--line); min-height: 39px; max-width: 100%; border-radius: 6px; padding-inline: 9px; }
-.profile-output { margin: .65em 0 0; padding-left: 1.25em; color: var(--muted); }
+.profile-tool { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: center; }
+.profile-tool label { color: var(--muted); min-width: 0; width: 100%; }
+.profile-tool select { font: inherit; background: var(--slide-deep); color: var(--ink); border: 1px solid var(--line); min-height: 39px; min-width: 0; width: 100%; max-width: 100%; border-radius: 6px; padding-inline: 9px; }
+.profile-output { min-width: 0; margin: .65em 0 0; color: var(--muted); overflow-wrap: anywhere; }
 .profile-output li + li { margin-top: .35em; }
 @media (min-width: 1200px) and (min-height: 820px) { .slide { min-height: calc(100dvh - 147px); } }
 @media (max-width: 790px) {
@@ -130,7 +131,10 @@ dialog::backdrop { background: #100e1ad0; }
   .slide h1, .slide:not(.slide-intro) h1 { font-size: clamp(2.1rem, 11vw, 3.6rem); }
   .hero-value { min-width: 82px; }.hero-value strong { font-size: clamp(1.8rem, 10vw, 3.2rem); }.hero-value small { display: none; }
   .directions button { min-width: 37px; min-height: 38px; padding: 4px; }
+  .progress-strip { gap: 2px; }
+  .progress-strip button { min-width: 2px; }
   .controls { position: sticky; bottom: 0; z-index: 2; background: var(--background); }
+  .profile-tool { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .slide { animation: arrive .24s ease-out both; }

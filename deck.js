@@ -1,6 +1,10 @@
-import { slides } from './deck-content.js';
+import { slides as coreSlides, editorialPatch, editorialFingerprint } from './deck-content.js';
+import { extraSlides } from './deck-extra.js';
+import { rulesSlides } from './deck-rules.js';
 import { patch } from './patch-data.js';
 
+const appendix = coreSlides.findIndex(slide => slide.id === 'autres-systemes');
+const slides = [...coreSlides.slice(0, appendix), ...extraSlides, ...rulesSlides, ...coreSlides.slice(appendix)];
 const byId = id => document.getElementById(id);
 const stage = byId('deck');
 const outline = byId('outline');
@@ -177,7 +181,11 @@ function profileDetails() {
       const groupsLabels = {
         culture: 'Cultures', tradition: 'Traditions', pillar: 'Piliers', innovation: 'Innovations',
         faith: 'Fois', religion: 'Religions', rite: 'Rites', tenet: 'Principes de foi', doctrine: 'Doctrines',
-        government: 'Gouvernements', law: 'Lois', focus: 'Intérêts', lifestyle_perk: 'Atouts', dynasty_legacy: 'Héritages',
+        government: 'Gouvernements', law: 'Lois', focus: 'Intérêts', lifestyle_perk: 'Atouts', dynasty_legacy: 'Paliers d’héritages',
+        trait: 'Traits', activity: 'Activités', travel_option: 'Voyages', regiment: 'Hommes d’armes',
+        orientation: 'Orientations', sex: 'Sexes', title_rank: 'Rangs de titres', fame_rank: 'Renommée personnelle',
+        devotion_rank: 'Dévotion', dynasty_track: 'Branches d’héritages', legitimacy: 'Légitimité',
+        court_position: 'Postes de cour', trade_good: 'Marchandises', scheme: 'Complots',
       };
       for (const [kind, entries] of [...groups.entries()].sort(([a], [b]) => (groupsLabels[a] || a).localeCompare(groupsLabels[b] || b, 'fr'))) {
         for (const select of [first, second]) {
@@ -207,6 +215,18 @@ function profileDetails() {
         if (common.length) output.append(node('p', '', 'Bonus communs · ' + common.slice(0, 20).join(', ')));
         const source = node('p', '', [left.source, right.source].filter(Boolean).join(' · '));
         output.append(source);
+        for (const profile of [left, right]) {
+          for (const rule of (profile.mechanics || []).slice(0, 3)) {
+            output.append(node('p', '', [rule.note, rule.source].filter(Boolean).join(' · ')));
+          }
+          if (!profile.starts) continue;
+          for (const [date, options] of Object.entries(profile.starts)) {
+            const selected = options.no_dlc || options.all_declared_dlc_features;
+            if (!selected || !selected.tenets.length) continue;
+            const names = selected.tenets.map(id => byKey.get(id)?.name || id);
+            output.append(node('p', '', profile.name + ' · ' + date.split('.')[0] + ' · ' + names.join(', ')));
+          }
+        }
       }
       first.value = matrix.order.has('tradition/tradition_only_the_strong') ? 'tradition/tradition_only_the_strong' : choices[0].id;
       second.value = matrix.order.has('tenet/tenet_unrelenting_faith') ? 'tenet/tenet_unrelenting_faith' : choices[1].id;
@@ -232,7 +252,9 @@ function coverageBlock() {
   const types = patch.keyCounts || {};
   const split = node('p', 'subtitle', [
     ['culture', 'cultures'], ['tradition', 'traditions'], ['religion', 'religions'], ['faith', 'fois'],
-    ['rite', 'rites'], ['doctrine', 'doctrines'], ['tenet', 'principes de foi'],
+    ['rite', 'rites'], ['doctrine', 'doctrines'], ['tenet', 'principes de foi'], ['trait', 'traits'],
+    ['lifestyle_perk', 'atouts'], ['activity', 'activités'], ['regiment', 'types d’hommes d’armes'],
+    ['dynasty_legacy', 'paliers d’héritages'], ['title_rank', 'rangs de titre'],
   ].filter(([key]) => types[key]).map(([key, label]) => numberOrDash(types[key]) + ' ' + label).join(' · '));
   result.append(link('Profils complets', './data/profiles.json'), link('Couverture par domaine', './data/coverage.json'),
     link('Index des actions', './data/actions.csv'), link('Relevés du moteur', './data/engine-evidence.json'));
@@ -246,10 +268,19 @@ function render(index, updateHash = true) {
   const article = node('article', 'slide slide-' + slide.type);
   article.setAttribute('aria-labelledby', 'slide-title');
   const heading = slideHeading(slide);
+  if (patch.version !== editorialPatch || patch.fingerprint !== editorialFingerprint) {
+    const notice = node('p', 'patch-notice', 'Données du patch ' + patch.version + ' · Classements et recettes annotés pour ' + editorialPatch + '. Vérification en cours.');
+    notice.setAttribute('role', 'note');
+    article.append(notice);
+  }
   if (slide.type === 'intro') {
     const hero = node('div', 'intro-layout');
     const stat = node('div', 'hero-value');
-    stat.append(node('strong', '', '+' + numberOrDash(patch.engineKnightPoints || 200)), node('small', '', 'points d’efficacité des chevaliers mesurés'));
+    if (Number.isFinite(patch.engineKnightPoints)) {
+      stat.append(node('strong', '', '+' + numberOrDash(patch.engineKnightPoints)), node('small', '', 'points d’efficacité des chevaliers mesurés'));
+    } else {
+      stat.append(node('strong', '', '—'), node('small', '', 'essai moteur à rejouer'));
+    }
     hero.append(heading, stat);
     article.append(hero);
   } else {
