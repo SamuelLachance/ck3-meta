@@ -1,7 +1,7 @@
 export const strategies = [
   {
     "id": "chevaliers-elite",
-    "rank": "S",
+    "rank": "A",
     "group": "guerre",
     "art": 0,
     "title": "Chevaliers d’élite",
@@ -137,7 +137,7 @@ export const strategies = [
   },
   {
     "id": "innovations-normandes-anglaises",
-    "rank": "S",
+    "rank": "A",
     "group": "culture",
     "art": 3,
     "title": "Transfert des innovations vers l’Angleterre",
@@ -180,7 +180,7 @@ export const strategies = [
   },
   {
     "id": "mandala-devotion",
-    "rank": "S",
+    "rank": "B",
     "group": "pouvoir",
     "art": 2,
     "title": "Mandala et dévotion maximale",
@@ -193,7 +193,7 @@ export const strategies = [
       "Au niveau 8, exploite un plafond de 35 vassaux et les bonus mensuels du niveau."
     ],
     "gates": [
-      "Le régime Mandala relève le plafond de dévotion à 8. Sa disponibilité dépend du départ, des règles et du contenu oriental.",
+      "Le régime Mandala permet un plafond de 8. Le personnage doit disposer d’au moins +3 de plafond individuel au-dessus de la base de 5.",
       "Le plafond de vassaux est de 15, 25 et 35 aux trois paliers supérieurs."
     ],
     "checks": [
@@ -346,7 +346,7 @@ export const strategies = [
   },
   {
     "id": "fascination-bureaucratique",
-    "rank": "A",
+    "rank": "B",
     "group": "culture",
     "art": 3,
     "title": "Culture bureaucratique et philosophique",
@@ -515,7 +515,7 @@ export const strategies = [
   },
   {
     "id": "camp-or-batailles",
-    "rank": "A",
+    "rank": "B",
     "group": "sans-terre",
     "art": 5,
     "title": "L’or des batailles des autres",
@@ -556,7 +556,7 @@ export const strategies = [
   },
   {
     "id": "or-victoires-ecumeurs",
-    "rank": "A",
+    "rank": "B",
     "group": "sans-terre",
     "art": 5,
     "title": "Un camp payé pour ses victoires",
@@ -603,7 +603,7 @@ export const strategies = [
   },
   {
     "id": "commerce-astrolabe",
-    "rank": "A",
+    "rank": "B",
     "group": "economie",
     "art": 1,
     "title": "Un marché approvisionné à plus longue portée",

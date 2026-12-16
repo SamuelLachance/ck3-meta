@@ -177,6 +177,11 @@ button:disabled { cursor: default; opacity: .38; }
 .tier-row[data-rank="S"], .rank-chip[data-rank="S"] { --tier-color: var(--green); --tier-bg: #303e2a; }
 .tier-row[data-rank="A"], .rank-chip[data-rank="A"] { --tier-color: var(--gold); --tier-bg: #423826; }
 .tier-row[data-rank="B"], .rank-chip[data-rank="B"] { --tier-color: var(--violet); --tier-bg: #352f41; }
+.meta-intro { padding: 14px var(--pad); border-bottom: 1px solid var(--line); }
+.meta-intro p, .meta-situation { color: var(--muted); }
+.meta-situation { font-size: .7rem; font-weight: 620; }
+.meta-card h4 { font-family: var(--display); font-size: clamp(1rem, 1.65vw, 1.4rem); font-weight: 400; }
+.meta-card .tier-card-copy { gap: 6px; }
 .rank-meta {
   flex: 0 0 clamp(64px, 7.4vw, 116px);
   align-items: center;

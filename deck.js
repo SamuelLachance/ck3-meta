@@ -5,6 +5,7 @@ import { panels } from './atlas-panels.js';
 import { strategies } from './strategies.js';
 import { patch } from './patch-data.js';
 import { renderTheory } from './theory.js';
+import { metaFingerprint, metaTiers, metaVerdicts } from './meta-verdicts.js';
 
 const slides = [...coreSlides, ...extraSlides, ...rulesSlides];
 const byId = id => document.getElementById(id);
@@ -268,6 +269,8 @@ const groupsByPanel = {
 const panelByGroup = {guerre: 'puissance', economie: 'royaume', pouvoir: 'personnages', dynastie: 'personnages', culture: 'personnages', activites: 'royaume', 'sans-terre': 'royaume'};
 const archiveHome = new Map(panels.flatMap(panel => panel.sections.flatMap(section => section.ids.map(id => [id, panel.id]))));
 const byStrategy = new Map(strategies.map(item => [item.id, item]));
+const currentVerdicts = patch.fingerprint === metaFingerprint ? metaVerdicts : [];
+const byVerdict = new Map(currentVerdicts.map(item => [item.id, item]));
 const byLegacy = new Map(slides.map(item => [item.id, item]));
 const aliases = {
   man: 'construction-locale-man', chevaliers: 'chevaliers-elite', camp: 'camp-or-batailles',
@@ -366,6 +369,34 @@ function compactCard(strategy) {
   body.append(node('h3', '', strategy.title), node('p', 'card-metric', strategy.metric));
   anchor.append(thumb, body);
   return anchor;
+}
+
+function metaBoard() {
+  const section = node('section', 'meta-board');
+  const intro = node('div', 'meta-intro');
+  intro.append(node('h2', '', 'Les stratégies à privilégier'),
+    node('p', '', 'Classement par vitesse, coût de mise en place et gain sur plusieurs guerres ou plusieurs règnes.'));
+  section.append(intro);
+  for (const [rank, label] of Object.entries(metaTiers)) {
+    const row = node('section', 'tier-row');
+    row.dataset.rank = rank;
+    row.setAttribute('aria-label', 'Rang ' + rank + ' · ' + label);
+    const heading = node('h3', 'rank-meta');
+    heading.append(node('strong', '', rank), node('small', '', label));
+    const pile = node('div', 'tier-cards');
+    for (const verdict of currentVerdicts.filter(item => item.rank === rank)) {
+      const card = link('', '#meta/' + verdict.id);
+      card.className = 'tier-card meta-card';
+      const copy = node('div', 'tier-card-copy');
+      copy.append(node('span', 'meta-situation', verdict.situation), node('h4', '', verdict.title),
+        node('p', 'card-metric', verdict.metric));
+      card.append(art(verdict.art, 'tier-card-thumb'), copy);
+      pile.append(card);
+    }
+    row.append(heading, pile);
+    section.append(row);
+  }
+  return section;
 }
 
 function measuredCards() {
@@ -547,29 +578,32 @@ function renderData() {
 function renderPanel(id, selected) {
   const panel = panels.find(item => item.id === id);
   const article = folio('screen');
-  const headline = id === 'synthese' ? 'Les synergies OP de CK3' : id === 'catalogue' ? 'Le catalogue du patch' : {
+  const headline = id === 'synthese' ? 'La méta de CK3' : id === 'catalogue' ? 'Le catalogue du patch' : {
     puissance: 'Guerre et armées', royaume: 'Économie et royaume', personnages: 'Personnages et pouvoir',
   }[id];
   const hints = {
-    synthese: 'Classement du patch · Choisis une catégorie ou ouvre une fiche.',
+    synthese: currentVerdicts.length ? 'Domaine productif et armée de métier par défaut. Par l’épée pour les grandes conquêtes. Hæsteinn pour attaquer dès 867.' :
+      'Classement du patch · Choisis une catégorie ou ouvre une fiche.',
     puissance: 'Chevaliers, régiments, sièges et expansion.',
     royaume: 'Revenus, constructions, commerce et activités.',
     personnages: 'Culture, foi, intrigue, succession et héritages.',
     catalogue: 'Profils, comparateur, sources et dossiers complets.',
   };
   const aside = node('div', 'banner-note');
-  aside.append(node('strong', '', id === 'catalogue' ? numberOrDash(patch.matrixPairs) : numberOrDash(strategies.length)),
-    node('span', '', id === 'catalogue' ? 'paires examinées' : 'synergies détaillées'));
+  const total = id === 'catalogue' ? patch.matrixPairs : id === 'synthese' && currentVerdicts.length ? currentVerdicts.length : strategies.length;
+  aside.append(node('strong', '', numberOrDash(total)),
+    node('span', '', id === 'catalogue' ? 'paires examinées' : 'stratégies classées'));
   article.append(banner({title: headline, subtitle: hints[id], kicker: patch.label + ' · ' + patch.version, picture: panelArt[id], aside}));
   if (id === 'catalogue') article.append(renderData(), archiveLinks(panels, true));
   else {
     if (id === 'synthese' && selected === 'tout') {
-      const theory = link('Explorer les cumuls et parcours théoriques', '#theories');
+      if (currentVerdicts.length) article.append(metaBoard());
+      const theory = link('Ouvrir la base de recherche', '#theories');
       theory.className = 'button theory-entry theory-home';
       article.append(theory);
     }
-    if (id === 'synthese' && selected === 'tout' && measuredFindings.size) article.append(measuredCards());
     article.append(renderTierBoard(id, selected));
+    if (id === 'synthese' && selected === 'tout' && measuredFindings.size) article.append(measuredCards());
     if (id !== 'synthese') article.append(archiveLinks([panel]));
   }
   return article;
@@ -594,6 +628,31 @@ function measuredSheet(id) {
   if (finding) {
     article.append(pointsSection('Résultats', finding.facts), pointsSection('Portée des preuves', [finding.scope]));
   }
+  return article;
+}
+
+function metaSheet(id) {
+  const verdict = byVerdict.get(id);
+  const article = folio('sheet');
+  const back = link('← Tier list', panelHref('synthese'));
+  back.className = 'back-link';
+  article.append(banner({title: verdict.title, subtitle: verdict.metric,
+    kicker: 'Rang ' + verdict.rank + ' · ' + verdict.situation, picture: verdict.art, aside: back}));
+  const body = node('div', 'sheet-body');
+  const decision = node('section', 'combo-section');
+  decision.append(node('h2', '', 'Verdict'), node('p', '', verdict.judge));
+  const evidence = node('section', 'combo-section');
+  evidence.append(node('h2', '', 'Conditions et résultats'), node('p', '', verdict.gates), node('p', '', verdict.evidence));
+  body.append(decision, pointsSection('Ordre des actions', verdict.order, true), evidence);
+  const references = node('section', 'reference-group');
+  references.append(referenceList(verdict.sources.map(source => {
+    const [path, line] = source.split(':');
+    return {path, line};
+  })));
+  const further = node('div', 'coverage-links');
+  for (const [label, href] of verdict.links) further.append(link(label, href));
+  references.append(further);
+  article.append(body, references);
   return article;
 }
 
@@ -672,6 +731,7 @@ function parseRoute() {
   const [key, option, reference] = location.hash.slice(1).split('/');
   if (detailPage && byStrategy.has(detailPage)) return {kind: 'strategy', id: detailPage, panel: panelByGroup[byStrategy.get(detailPage).group]};
   if (key === 'theories') return {kind: 'theory', mode: option || 'cumuls', reference, panel: 'catalogue'};
+  if (key === 'meta' && byVerdict.has(option)) return {kind: 'meta', id: option, panel: 'synthese'};
   if (key === 'mesure' && /^[a-z0-9-]+$/.test(option || '')) return {kind: 'finding', id: option, panel: 'synthese'};
   if (key === 'fiche' && byLegacy.has(option)) return {kind: 'legacy', id: option, panel: archiveHome.get(option) || 'catalogue'};
   if (aliases[key] && byStrategy.has(aliases[key])) return {kind: 'strategy', id: aliases[key], panel: panelByGroup[byStrategy.get(aliases[key]).group]};
@@ -687,7 +747,7 @@ function renderStage(route = parseRoute(), force = false) {
   activeRoute = route;
   lastRoute = serialized;
   const page = route.kind === 'theory' ? renderTheory({patch, mode: route.mode, option: route.reference}) :
-    route.kind === 'strategy' ? strategySheet(route.id) : route.kind === 'legacy' ?
+    route.kind === 'meta' ? metaSheet(route.id) : route.kind === 'strategy' ? strategySheet(route.id) : route.kind === 'legacy' ?
     legacySheet(route.id) : route.kind === 'finding' ? measuredSheet(route.id) : renderPanel(route.id, route.filter);
   const scrollTop = force ? stage.scrollTop : 0;
   stage.replaceChildren(page);
