@@ -1,0 +1,91 @@
+{
+  "version": "1.21.2",
+  "checksum": "7261910a093f3175e8ebe00ad2522a67",
+  "scenario": {
+    "bookmark": "bm_1066_rags_to_riches",
+    "seed": 4721066
+  },
+  "source": "logs/debug.log",
+  "description": "Assertions et interactions natives dans un profil de test local. Les états initiaux sont préparés par script.",
+  "measurements": [
+    {
+      "id": "domaine-education",
+      "scope": "partial",
+      "summary": "Limite effective mesurée face au témoin · +4. Éducation IV seule · +2. Le cinquième emplacement lié à Touche personnelle reste à mesurer.",
+      "status": "pass",
+      "values": {
+        "education_niveau_4_modificateur_domaine": 2,
+        "education_niveau_5_plus_attention_divisee_modificateur_domaine": 4,
+        "places_supplementaires_plafond_effectif": 4
+      },
+      "excerpt": [
+        {
+          "line": 7838,
+          "text": "[00:55:59][D][jomini_effect_impl.cpp:444]: file: common/on_action/ck3meta_strategy.txt line: 14 (ck3strat_begin): CK3STRAT|case=domaine|stage=condition|result=pass"
+        },
+        {
+          "line": 7944,
+          "text": "[00:56:03][D][jomini_effect_impl.cpp:444]: file: common/on_action/ck3meta_strategy.txt line: 123 (ck3strat_domain_intermediate): CK3STRAT|case=domaine|stage=education_4|result=pass"
+        },
+        {
+          "line": 7952,
+          "text": "[00:56:03][D][jomini_effect_impl.cpp:444]: file: common/on_action/ck3meta_strategy.txt line: 148 (ck3strat_domain_measure): CK3STRAT|case=domaine|stage=education_5_atout|result=pass"
+        },
+        {
+          "line": 7953,
+          "text": "[00:56:03][D][jomini_effect_impl.cpp:444]: file: common/on_action/ck3meta_strategy.txt line: 156 (ck3strat_domain_measure): CK3STRAT|case=domaine|stage=plafond_effectif|result=pass"
+        }
+      ]
+    },
+    {
+      "id": "or-hamecons",
+      "scope": "measured",
+      "summary": "À cible solvable identique, le hameçon fort a payé ×1,5. Le faible a été consommé. Le fort est resté présent et momentanément indisponible.",
+      "status": "pass",
+      "values": {
+        "rapport_or_fort_sur_faible_meme_cible_solvent": 1.5,
+        "hamecon_faible_consomme": true,
+        "hamecon_fort_conserve_et_temporairement_indisponible": true
+      },
+      "excerpt": [
+        {
+          "line": 7839,
+          "text": "[00:55:59][D][jomini_effect_impl.cpp:444]: file: common/on_action/ck3meta_strategy.txt line: 34 (ck3strat_begin): CK3STRAT|case=obligations|stage=condition|result=pass"
+        },
+        {
+          "line": 7840,
+          "text": "[00:55:59][D][jomini_effect_impl.cpp:444]: file: common/on_action/ck3meta_strategy.txt line: 70 (ck3strat_begin): CK3STRAT|case=obligations|stage=paiement_faible|result=pass"
+        },
+        {
+          "line": 7942,
+          "text": "[00:56:03][D][jomini_effect_impl.cpp:444]: file: common/on_action/ck3meta_strategy.txt line: 200 (ck3strat_strong_payment): CK3STRAT|case=obligations|stage=paiement_fort|result=pass"
+        },
+        {
+          "line": 7943,
+          "text": "[00:56:03][D][jomini_effect_impl.cpp:444]: file: common/on_action/ck3meta_strategy.txt line: 212 (ck3strat_strong_payment): CK3STRAT|case=obligations|stage=reemploi_fort|result=pass"
+        }
+      ]
+    },
+    {
+      "id": "guerres-par-epee",
+      "scope": "partial",
+      "summary": "Avec une guerre majeure déjà enregistrée, le moteur confirme les paramètres qui lèvent le plafond et réduisent le niveau de dévotion requis. La déclaration entière est à tester.",
+      "status": "pass",
+      "values": {
+        "no_limit_to_kingdom_level_holy_wars": true,
+        "cb_lower_piety_level_requirement": true,
+        "declared_major_religious_war_flag_reste_actif": true
+      },
+      "excerpt": [
+        {
+          "line": 7841,
+          "text": "[00:55:59][D][jomini_effect_impl.cpp:444]: file: common/on_action/ck3meta_strategy.txt line: 89 (ck3strat_begin): CK3STRAT|case=epee|stage=temoin_plafonne|result=pass"
+        },
+        {
+          "line": 7941,
+          "text": "[00:56:03][D][jomini_effect_impl.cpp:444]: file: common/on_action/ck3meta_strategy.txt line: 235 (ck3strat_sword_measure): CK3STRAT|case=epee|stage=parametres_actifs|result=pass"
+        }
+      ]
+    }
+  ]
+}

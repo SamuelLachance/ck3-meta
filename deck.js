@@ -1,18 +1,17 @@
 import { slides as coreSlides, editorialPatch, editorialFingerprint } from './deck-content.js';
 import { extraSlides } from './deck-extra.js';
 import { rulesSlides } from './deck-rules.js';
+import { panels } from './atlas-panels.js';
+import { strategies } from './strategies.js';
 import { patch } from './patch-data.js';
 
-const appendix = coreSlides.findIndex(slide => slide.id === 'autres-systemes');
-const slides = [...coreSlides.slice(0, appendix), ...extraSlides, ...rulesSlides, ...coreSlides.slice(appendix)];
+const slides = [...coreSlides, ...extraSlides, ...rulesSlides];
 const byId = id => document.getElementById(id);
 const stage = byId('deck');
 const outline = byId('outline');
 const next = byId('next');
 const prev = byId('prev');
-const progress = byId('progress');
 const number = new Intl.NumberFormat('fr-CA');
-let current = 0;
 let dataRequest;
 let pairRequest;
 
@@ -27,16 +26,6 @@ function link(label, url) {
   const target = node('a', '', label);
   target.href = url;
   return target;
-}
-
-function slideHeading(slide) {
-  const head = node('header', 'slide-heading');
-  if (slide.kicker) head.append(node('div', 'kicker', slide.kicker));
-  const heading = node('h1', '', slide.title);
-  heading.id = 'slide-title';
-  head.append(heading);
-  if (slide.subtitle) head.append(node('p', 'subtitle', slide.subtitle));
-  return head;
 }
 
 function cards(data) {
@@ -246,7 +235,7 @@ function coverageBlock() {
   const result = node('div', 'coverage-links');
   const statistics = [
     { label: 'Comparées explicitement', title: numberOrDash(patch.matrixPairs), body: numberOrDash(patch.matrixProfiles) + ' profils de règles, cultures, rites et choix du souverain.' },
-    { label: 'Scripts et moteur', title: numberOrDash(patch.observations), body: 'Effets observés dans ' + numberOrDash(patch.sourceFiles) + ' fichiers suivis.' },
+    { label: 'Scripts et moteur', title: numberOrDash(patch.observations), body: 'Observations relevées dans ' + numberOrDash(patch.sourceFiles) + ' fichiers suivis.' },
     { label: 'Actions interrogeables', title: numberOrDash(patch.actionDefinitions), body: 'Définitions avec effets ou relations. Leur univers de paires est conservé sous forme d’index.' },
   ];
   const types = patch.keyCounts || {};
@@ -261,115 +250,445 @@ function coverageBlock() {
   return [cards(statistics), split, profileDetails(), result];
 }
 
-function render(index, updateHash = true) {
-  if (index < 0 || index >= slides.length) return;
-  current = index;
-  const slide = slides[index];
-  const article = node('article', 'slide slide-' + slide.type);
-  article.setAttribute('aria-labelledby', 'slide-title');
-  const heading = slideHeading(slide);
-  if (patch.version !== editorialPatch || patch.fingerprint !== editorialFingerprint) {
-    const notice = node('p', 'patch-notice', 'Données du patch ' + patch.version + ' · Classements et recettes annotés pour ' + editorialPatch + '. Vérification en cours.');
+
+const categories = [
+  ['tout', 'Tout'], ['guerre', 'Guerre'], ['economie', 'Économie'], ['pouvoir', 'Pouvoir'],
+  ['dynastie', 'Dynastie'], ['culture', 'Culture et foi'], ['activites', 'Activités'], ['sans-terre', 'Sans terre'],
+];
+const names = new Map(categories);
+const sectionNames = {synthese: 'Tier list', puissance: 'Guerre', royaume: 'Royaume', personnages: 'Personnages', catalogue: 'Catalogue'};
+const panelArt = {synthese: 0, puissance: 0, royaume: 1, personnages: 2, catalogue: 3};
+const groupsByPanel = {
+  synthese: ['guerre', 'economie', 'pouvoir', 'dynastie', 'culture', 'activites', 'sans-terre'],
+  puissance: ['guerre', 'culture'],
+  royaume: ['economie', 'activites', 'sans-terre'],
+  personnages: ['pouvoir', 'dynastie', 'culture'],
+};
+const panelByGroup = {guerre: 'puissance', economie: 'royaume', pouvoir: 'personnages', dynastie: 'personnages', culture: 'personnages', activites: 'royaume', 'sans-terre': 'royaume'};
+const archiveHome = new Map(panels.flatMap(panel => panel.sections.flatMap(section => section.ids.map(id => [id, panel.id]))));
+const byStrategy = new Map(strategies.map(item => [item.id, item]));
+const byLegacy = new Map(slides.map(item => [item.id, item]));
+const aliases = {
+  man: 'construction-locale-man', chevaliers: 'chevaliers-elite', camp: 'camp-or-batailles',
+  rites: 'grands-rites-en-reseau', influence: 'influence-a-la-cour',
+  'errance-prosperite': 'errance-par-comte', 'tactiques-voyage': 'tactiques-monuments',
+};
+const statusNames = {moteur: 'Moteur', partiel: 'Moteur partiel', script: 'Script', essai: 'À tester'};
+const tiers = {S: 'Prioritaire', A: 'Fort', B: 'Situatif'};
+const evidence = new Map();
+const detailPage = document.body.dataset.detailId || '';
+const buildMatches = patch.version === editorialPatch && patch.fingerprint === editorialFingerprint;
+let candidateRequest;
+let activeRoute = null;
+let lastRoute = '';
+
+function art(value, classes) {
+  const item = node('span', 'art ' + classes);
+  item.dataset.art = value;
+  item.setAttribute('aria-hidden', 'true');
+  return item;
+}
+
+function badge(status) {
+  const item = node('span', 'status-badge');
+  item.dataset.status = status;
+  item.append(node('span', 'legend-dot'), statusNames[status] || statusNames.essai);
+  return item;
+}
+
+function proofStatus(item) {
+  if (!buildMatches) return 'essai';
+  if (evidence.has(item.id)) return evidence.get(item.id).scope === 'partial' ? 'partiel' : 'moteur';
+  return item.status === 'moteur' ? 'moteur' : item.status === 'essai' ? 'essai' : 'script';
+}
+
+function panelHref(panel, filter = '') {
+  return './#' + panel + (filter && filter !== 'tout' ? '/' + filter : '');
+}
+
+function strategyHref(id) {
+  return './synergies/' + id + '/';
+}
+
+function banner({title, subtitle, kicker, picture, strategy, parent, aside}) {
+  const header = node('header', 'page-banner' + (strategy ? ' sheet-banner' : ''));
+  const copy = node('div', 'banner-copy');
+  if (strategy) {
+    const links = node('div', 'sheet-links');
+    const back = link('← ' + sectionNames[parent], panelHref(parent));
+    back.className = 'back-link';
+    const chip = node('b', 'rank-chip', strategy.rank);
+    chip.dataset.rank = strategy.rank;
+    links.append(back, chip, badge(proofStatus(strategy)));
+    copy.append(links);
+  } else {
+    copy.append(node('span', 'kicker', kicker));
+  }
+  const heading = node('h1', '', title);
+  heading.id = 'page-title';
+  copy.append(heading);
+  if (strategy) copy.append(node('p', 'sheet-metric', strategy.metric));
+  if (subtitle) copy.append(node('p', '', subtitle));
+  header.append(art(picture, 'banner-art'), copy);
+  if (aside) header.append(aside);
+  return header;
+}
+
+function folio(className) {
+  const article = node('article', className);
+  article.setAttribute('aria-labelledby', 'page-title');
+  if (!buildMatches) {
+    const notice = node('p', 'notice', 'Les données sont au patch ' + patch.version + '. Les rangs éditoriaux datent du patch ' + editorialPatch + '.');
     notice.setAttribute('role', 'note');
     article.append(notice);
   }
-  if (slide.type === 'intro') {
-    const hero = node('div', 'intro-layout');
-    const stat = node('div', 'hero-value');
-    if (Number.isFinite(patch.engineKnightPoints)) {
-      stat.append(node('strong', '', '+' + numberOrDash(patch.engineKnightPoints)), node('small', '', 'points d’efficacité des chevaliers mesurés'));
-    } else {
-      stat.append(node('strong', '', '—'), node('small', '', 'essai moteur à rejouer'));
-    }
-    hero.append(heading, stat);
-    article.append(hero);
-  } else {
-    article.append(heading);
+  return article;
+}
+
+function compactCard(strategy) {
+  const anchor = link('', strategyHref(strategy.id));
+  anchor.className = 'tier-card';
+  anchor.dataset.strategy = strategy.id;
+  anchor.setAttribute('aria-label', strategy.title + '. Rang ' + strategy.rank + '. ' + strategy.metric);
+  const thumb = art(strategy.art, 'tier-card-thumb');
+  thumb.append(badge(proofStatus(strategy)));
+  const body = node('div', 'tier-card-copy');
+  body.append(node('h3', '', strategy.title), node('p', 'card-metric', strategy.metric));
+  anchor.append(thumb, body);
+  return anchor;
+}
+
+function routeLegend() {
+  const legend = node('div', 'route-legend');
+  for (const [label, status] of [['Moteur vérifié', 'moteur'], ['Moteur partiel', 'partiel'], ['Script vérifié', 'script'], ['Essai requis', 'essai']]) {
+    const item = node('span', '', '');
+    item.dataset.status = status;
+    item.append(node('span', 'legend-dot'), label);
+    legend.append(item);
   }
-  if (slide.type === 'tiers') article.append(tierGroups(slide.tiers));
-  if (slide.type === 'combo') article.append(stepList(slide));
-  if (slide.cards?.length) article.append(cards(slide.cards));
-  if (slide.type === 'coverage') article.append(...coverageBlock());
-  if (slide.type !== 'combo' && slide.evidence) article.append(evidenceMark(slide.evidence));
-  if (slide.sources?.length) article.append(referenceList(slide.sources));
-  stage.replaceChildren(article);
-  byId('slide-number').textContent = String(index + 1).padStart(2, '0') + ' / ' + slides.length;
-  byId('slide-name').textContent = slide.title;
-  document.title = 'CK3 ' + patch.version + ' · ' + slide.title;
-  prev.disabled = index === 0;
-  next.disabled = index === slides.length - 1;
-  progress.querySelectorAll('button').forEach((button, position) => {
-    if (position === index) button.setAttribute('aria-current', 'step');
-    else button.removeAttribute('aria-current');
+  return legend;
+}
+
+function renderTierBoard(panelId, selected) {
+  const available = groupsByPanel[panelId];
+  const active = available.includes(selected) ? selected : 'tout';
+  const wrapper = node('section', 'tier-board');
+  const filterbar = node('div', 'filterbar');
+  const filters = node('nav', 'subnav');
+  filters.setAttribute('aria-label', 'Filtrer les synergies');
+  for (const [id, label] of categories.filter(([id]) => id === 'tout' || available.includes(id))) {
+    const item = link(label, panelHref(panelId, id));
+    if (id === active) item.setAttribute('aria-current', 'page');
+    filters.append(item);
+  }
+  filterbar.append(filters, routeLegend());
+  wrapper.append(filterbar);
+  const visible = strategies.filter(strategy => available.includes(strategy.group) && (active === 'tout' || strategy.group === active));
+  const lanes = node('div', 'lanes');
+  for (const [rank, label] of Object.entries(tiers)) {
+    const matches = visible.filter(entry => entry.rank === rank);
+    if (!matches.length) continue;
+    const row = node('section', 'tier-row');
+    row.dataset.rank = rank;
+    row.setAttribute('aria-label', 'Rang ' + rank + ' · ' + label);
+    const rankMeta = node('h2', 'rank-meta');
+    rankMeta.append(node('strong', '', rank), node('small', '', label));
+    const pile = node('div', 'tier-cards');
+    matches.forEach(entry => pile.append(compactCard(entry)));
+    row.append(rankMeta, pile);
+    lanes.append(row);
+  }
+  wrapper.append(visible.length ? lanes : node('p', 'no-results', 'Aucune fiche publiée dans cette catégorie.'));
+  return wrapper;
+}
+
+function archiveLinks(panelsToShow, singleSection = false) {
+  const section = node('section', 'archive');
+  section.id = 'documentation';
+  section.append(node('h2', '', panelsToShow.length > 1 ? 'Toutes les fiches de référence' : 'Fiches de référence'));
+  const rows = node('div', 'archive-rows');
+  for (const panel of panelsToShow) {
+    const groups = singleSection ? [{title: sectionNames[panel.id], ids: panel.sections.flatMap(row => row.ids)}] : panel.sections;
+    for (const entry of groups) {
+      const group = node('div', 'archive-group');
+      group.append(node('h3', '', entry.title));
+      for (const id of entry.ids) {
+        const sheet = byLegacy.get(id);
+        if (sheet) group.append(link(sheet.title, './#fiche/' + id));
+      }
+      rows.append(group);
+    }
+  }
+  section.append(rows);
+  return section;
+}
+
+function candidateBrowser() {
+  const details = node('details', 'refs');
+  details.append(node('summary', '', 'Explorer les pistes additives de la matrice'));
+  let started = false;
+  details.addEventListener('toggle', async () => {
+    if (!details.open || started) return;
+    started = true;
+    const body = node('div', 'condition');
+    details.append(body);
+    try {
+      candidateRequest ||= fetch('./data/cumuls.json').then(response => {
+        if (!response.ok) throw Error('pistes indisponibles');
+        return response.json();
+      });
+      const data = await candidateRequest;
+      if (data.fingerprint !== patch.fingerprint) throw Error('pistes en attente de mise à jour');
+      const mechanicLabels = {
+        knight_effectiveness_mult: 'Efficacité des chevaliers', build_gold_cost: 'Coût de construction',
+        cultural_head_fascination_mult: 'Fascination culturelle', domain_limit: 'Limite de domaine',
+        control_baseline_add: 'Contrôle de référence', scheme_phase_duration_mult: 'Durée des phases de complot',
+      };
+      const label = key => mechanicLabels[key] || key;
+      const [selectorLabel, selector] = makeSelect('candidate-stat', 'Mécanique');
+      const bar = node('div', 'profile-tool');
+      bar.append(selectorLabel);
+      const display = node('div', 'profile-output');
+      display.setAttribute('aria-live', 'polite');
+      const ordered = Object.keys(data.statistics).sort((a, b) => label(a).localeCompare(label(b), 'fr'));
+      for (const key of ordered) {
+        const option = node('option', '', label(key));
+        option.value = key;
+        selector.append(option);
+      }
+      if (Object.hasOwn(data.statistics, 'knight_effectiveness_mult')) selector.value = 'knight_effectiveness_mult';
+      function showCandidates() {
+        const rows = data.statistics[selector.value] || [];
+        const list = node('ul');
+        for (const row of rows) {
+          const numeric = (row.amount > 0 ? '+' : '') + numberOrDash(row.amount) + (row.unit ? ' ' + row.unit : '');
+          const entry = node('li', '', (row.left || 'Profil') + ' + ' + (row.right || 'Profil') + ' · ' + numeric);
+          const sources = row.refs.map(item => item.path + ':' + item.line).join(' · ');
+          entry.append(node('small', 'candidate-source', sources));
+          list.append(entry);
+        }
+        display.replaceChildren(list);
+      }
+      selector.addEventListener('change', showCandidates);
+      body.append(node('p', '', numberOrDash(data.total) + ' pistes de cumul. Les sommes supposent que les deux effets touchent le même bénéficiaire.'), bar, display);
+      showCandidates();
+    } catch {
+      body.append(node('p', '', 'Le relevé des pistes n’est pas disponible pour ce patch.'));
+    }
   });
-  byId('outline-grid').querySelectorAll('a').forEach((item, position) => {
-    if (position === index) item.setAttribute('aria-current', 'step');
+  return details;
+}
+
+function renderData() {
+  const section = node('section', 'index-data');
+  section.append(node('h2', '', 'Inventaire et comparateur'));
+  const stats = node('div', 'stats');
+  for (const [value, label] of [
+    [patch.matrixPairs, 'paires de profils examinées'],
+    [patch.actionDefinitions, 'définitions d’action indexées'],
+    [patch.engineKnightPoints, 'points d’efficacité mesurés pour la chevalerie'],
+  ]) {
+    const item = node('div', 'stat');
+    item.append(node('strong', '', numberOrDash(value)), node('small', '', label));
+    stats.append(item);
+  }
+  section.append(stats, profileDetails(), candidateBrowser());
+  const documents = node('div', 'coverage-links');
+  for (const [label, address] of [
+    ['Matrice des profils', './data/profiles.json'], ['Couverture par domaine', './data/coverage.json'],
+    ['Index des actions', './data/actions.csv'], ['Preuves du moteur', './data/engine-evidence.json'],
+  ]) documents.append(link(label, address));
+  if (evidence.size) documents.append(link('Nouveaux essais moteur', './data/engine-addendum.json'));
+  section.append(documents);
+  return section;
+}
+
+function renderPanel(id, selected) {
+  const panel = panels.find(item => item.id === id);
+  const article = folio('screen');
+  const headline = id === 'synthese' ? 'Les synergies OP de CK3' : id === 'catalogue' ? 'Le catalogue du patch' : {
+    puissance: 'Guerre et armées', royaume: 'Économie et royaume', personnages: 'Personnages et pouvoir',
+  }[id];
+  const hints = {
+    synthese: 'Classement du patch · Choisis une catégorie ou ouvre une fiche.',
+    puissance: 'Chevaliers, régiments, sièges et expansion.',
+    royaume: 'Revenus, constructions, commerce et activités.',
+    personnages: 'Culture, foi, intrigue, succession et héritages.',
+    catalogue: 'Profils, comparateur, sources et dossiers complets.',
+  };
+  const aside = node('div', 'banner-note');
+  aside.append(node('strong', '', id === 'catalogue' ? numberOrDash(patch.matrixPairs) : numberOrDash(strategies.length)),
+    node('span', '', id === 'catalogue' ? 'paires examinées' : 'synergies détaillées'));
+  article.append(banner({title: headline, subtitle: hints[id], kicker: patch.label + ' · ' + patch.version, picture: panelArt[id], aside}));
+  if (id === 'catalogue') article.append(renderData(), archiveLinks(panels, true));
+  else {
+    article.append(renderTierBoard(id, selected));
+    if (id !== 'synthese') article.append(archiveLinks([panel]));
+  }
+  return article;
+}
+
+function pointsSection(title, values, ordered = false) {
+  const section = node('section', 'combo-section');
+  section.append(node('h2', '', title));
+  const list = node(ordered ? 'ol' : 'ul');
+  for (const item of values) list.append(node('li', '', item));
+  section.append(list);
+  return section;
+}
+
+function verification(strategy) {
+  const measured = evidence.get(strategy.id);
+  let points = [...(strategy.checks || [])];
+  if (buildMatches && measured?.summary) points = [measured.summary, ...points];
+  return points;
+}
+
+function strategySheet(id) {
+  const strategy = byStrategy.get(id);
+  const parent = panelByGroup[strategy.group];
+  const article = folio('sheet');
+  article.append(banner({title: strategy.title, subtitle: strategy.note, picture: strategy.art, strategy, parent}));
+  const body = node('div', 'sheet-body');
+  if (strategy.steps?.length) body.append(pointsSection('Étapes', strategy.steps, true));
+  if (strategy.gates?.length) body.append(pointsSection('Conditions', strategy.gates));
+  const checks = verification(strategy);
+  if (checks.length) body.append(pointsSection('Vérification', checks));
+  article.append(body);
+  const references = node('section', 'reference-group');
+  if (strategy.sources?.length) references.append(referenceList(strategy.sources));
+  if (strategy.archives?.length) {
+    const documents = node('div', 'coverage-links');
+    strategy.archives.forEach(id => {
+      const info = byLegacy.get(id);
+      if (info) documents.append(link(info.title + ' · fiche complète', './#fiche/' + id));
+    });
+    references.append(documents);
+  }
+  if (evidence.has(strategy.id)) {
+    const raw = node('details', 'refs');
+    raw.append(node('summary', '', 'Voir le journal du moteur'));
+    const extract = evidence.get(strategy.id).excerpt || [];
+    raw.append(node('pre', 'engine-log', extract.map(row => row.line + '  ' + row.text).join('\n')));
+    references.append(raw, link('Données du test moteur', './data/engine-addendum.json'));
+  } else if (strategy.id === 'chevaliers-elite') {
+    references.append(link('Données du test moteur', './data/engine-evidence.json'));
+  }
+  const related = strategies.filter(s => s.id !== id && s.group === strategy.group).slice(0, 4);
+  if (related.length) {
+    const links = node('div', 'coverage-links');
+    related.forEach(s => links.append(link(s.title, strategyHref(s.id))));
+    references.append(node('h2', '', 'Voir aussi'), links);
+  }
+  article.append(references);
+  return article;
+}
+
+function legacySheet(id) {
+  const slide = byLegacy.get(id);
+  const parent = archiveHome.get(id) || 'catalogue';
+  const article = folio('sheet');
+  const title = banner({title: slide.title, subtitle: slide.subtitle, kicker: 'Fiche de référence', picture: panelArt[parent]});
+  const back = link('← ' + sectionNames[parent], panelHref(parent));
+  back.className = 'back-link';
+  title.querySelector('.banner-copy').prepend(back);
+  const content = node('section', 'index-data');
+  if (slide.type === 'tiers') content.append(tierGroups(slide.tiers));
+  if (slide.type === 'combo') content.append(stepList(slide));
+  if (slide.cards?.length) content.append(cards(slide.cards));
+  if (slide.type === 'coverage') content.append(...coverageBlock());
+  if (slide.evidence && slide.type !== 'combo') content.append(evidenceMark(slide.evidence));
+  if (slide.sources?.length) content.append(referenceList(slide.sources));
+  article.append(title, content);
+  return article;
+}
+
+function parseRoute() {
+  const [key, option] = location.hash.slice(1).split('/');
+  if (detailPage && byStrategy.has(detailPage)) return {kind: 'strategy', id: detailPage, panel: panelByGroup[byStrategy.get(detailPage).group]};
+  if (key === 'fiche' && byLegacy.has(option)) return {kind: 'legacy', id: option, panel: archiveHome.get(option) || 'catalogue'};
+  if (aliases[key] && byStrategy.has(aliases[key])) return {kind: 'strategy', id: aliases[key], panel: panelByGroup[byStrategy.get(aliases[key]).group]};
+  if (key !== 'depart' && key !== 'couverture' && byStrategy.has(key)) return {kind: 'strategy', id: key, panel: panelByGroup[byStrategy.get(key).group]};
+  if (key !== 'depart' && key !== 'couverture' && byLegacy.has(key)) return {kind: 'legacy', id: key, panel: archiveHome.get(key) || 'catalogue'};
+  const panel = key === 'couverture' ? 'catalogue' : Object.hasOwn(sectionNames, key) ? key : 'synthese';
+  return {kind: 'panel', id: panel, panel, filter: option || 'tout'};
+}
+
+function renderStage(route = parseRoute(), force = false) {
+  const serialized = JSON.stringify(route);
+  if (!force && serialized === lastRoute) return;
+  activeRoute = route;
+  lastRoute = serialized;
+  const page = route.kind === 'strategy' ? strategySheet(route.id) : route.kind === 'legacy' ?
+    legacySheet(route.id) : renderPanel(route.id, route.filter);
+  const scrollTop = force ? stage.scrollTop : 0;
+  stage.replaceChildren(page);
+  stage.scrollTop = scrollTop;
+  const idx = panels.findIndex(row => row.id === route.panel);
+  document.title = (page.querySelector('h1')?.textContent || sectionNames[route.panel]) + ' · Méta CK3';
+  byId('slide-number').textContent = String(idx + 1).padStart(2, '0') + ' / ' + panels.length;
+  byId('slide-name').textContent = sectionNames[route.panel];
+  prev.disabled = idx === 0;
+  next.disabled = idx === panels.length - 1;
+  document.querySelectorAll('[data-panel]').forEach(item => {
+    if (item.dataset.panel === route.panel) item.setAttribute('aria-current', 'page');
     else item.removeAttribute('aria-current');
   });
-  if (updateHash && location.hash !== '#' + slide.id) history.pushState(null, '', '#' + slide.id);
 }
 
-function change(index) {
-  if (index === current || index < 0 || index >= slides.length) return;
-  render(index);
-  stage.focus({ preventScroll: true });
-  window.scrollTo(0, 0);
+function go(delta) {
+  const idx = panels.findIndex(item => item.id === activeRoute.panel) + delta;
+  if (panels[idx]) window.location.href = panelHref(panels[idx].id);
 }
 
-function followHash() {
-  const index = slides.findIndex(slide => '#' + slide.id === location.hash);
-  render(index < 0 ? 0 : index, false);
+for (const [idx, panel] of panels.entries()) {
+  const item = link(sectionNames[panel.id], panelHref(panel.id));
+  item.dataset.panel = panel.id;
+  byId('panel-nav').append(item);
+  const overview = link('', panelHref(panel.id));
+  overview.append(node('strong', '', String(idx + 1).padStart(2, '0')), node('span', '', sectionNames[panel.id]));
+  overview.addEventListener('click', () => outline.close());
+  byId('outline-grid').append(overview);
 }
 
-byId('patch-label').textContent = [patch.label, patch.version].filter(Boolean).join(' · ');
-byId('home').href = '#' + slides[0].id;
-slides.forEach((slide, index) => {
-  const pip = node('button');
-  pip.type = 'button';
-  pip.title = slide.title;
-  pip.setAttribute('aria-label', 'Aller à ' + slide.title);
-  pip.addEventListener('click', () => change(index));
-  progress.append(pip);
-  const item = link('', '#' + slide.id);
-  item.append(node('b', '', String(index + 1).padStart(2, '0')), node('span', '', slide.title));
-  item.addEventListener('click', event => {
-    event.preventDefault();
-    outline.close();
-    change(index);
-  });
-  byId('outline-grid').append(item);
-});
-next.addEventListener('click', () => change(current + 1));
-prev.addEventListener('click', () => change(current - 1));
+byId('patch-label').textContent = patch.label + ' ' + patch.version;
+byId('home').href = panelHref('synthese');
+prev.addEventListener('click', () => go(-1));
+next.addEventListener('click', () => go(1));
 byId('outline-open').addEventListener('click', () => outline.showModal());
 byId('outline-close').addEventListener('click', () => outline.close());
+document.addEventListener('fullscreenchange', () => {
+  byId('fullscreen').setAttribute('aria-label', document.fullscreenElement ? 'Quitter le plein écran' : 'Passer en plein écran');
+});
 byId('fullscreen').addEventListener('click', async () => {
-  if (!document.fullscreenEnabled) return;
-  if (document.fullscreenElement) await document.exitFullscreen();
-  else await document.documentElement.requestFullscreen();
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else if (document.fullscreenEnabled) await document.documentElement.requestFullscreen();
+  } catch {
+    byId('fullscreen').title = 'Plein écran indisponible dans ce navigateur';
+  }
 });
 byId('fullscreen').hidden = !document.fullscreenEnabled;
-window.addEventListener('hashchange', followHash);
-window.addEventListener('popstate', followHash);
+window.addEventListener('hashchange', () => renderStage());
+window.addEventListener('popstate', () => renderStage());
 document.addEventListener('keydown', event => {
   if (outline.open || event.altKey || event.ctrlKey || event.metaKey ||
       ['INPUT', 'SELECT', 'TEXTAREA', 'SUMMARY'].includes(event.target.tagName)) return;
-  const command = { ArrowRight: current + 1, PageDown: current + 1, ArrowLeft: current - 1, PageUp: current - 1, Home: 0, End: slides.length - 1 };
-  if (Object.hasOwn(command, event.key)) {
+  if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
     event.preventDefault();
-    change(command[event.key]);
+    go(event.key === 'ArrowRight' ? 1 : -1);
   }
 });
-let touchX, touchY;
-stage.addEventListener('touchstart', event => {
-  const point = event.changedTouches[0];
-  touchX = point.clientX;
-  touchY = point.clientY;
-}, { passive: true });
-stage.addEventListener('touchend', event => {
-  const point = event.changedTouches[0];
-  const dx = point.clientX - touchX;
-  const dy = point.clientY - touchY;
-  if (Math.abs(dx) > 64 && Math.abs(dy) < 52 && !event.target.closest('select, a, button, summary')) change(current + (dx < 0 ? 1 : -1));
-}, { passive: true });
-followHash();
+renderStage();
+if (buildMatches) {
+  fetch('./data/engine-addendum.json')
+    .then(result => result.ok ? result.json() : null)
+    .then(result => {
+      if (!result || result.checksum !== patch.checksum || result.version !== patch.version) return;
+      for (const row of result.measurements || []) {
+        if (row.status === 'pass' && byStrategy.has(row.id)) evidence.set(row.id, row);
+      }
+      if (evidence.size) renderStage(activeRoute, true);
+    })
+    .catch(() => {});
+}
