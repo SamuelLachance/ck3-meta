@@ -4,6 +4,7 @@ import { rulesSlides } from './deck-rules.js';
 import { panels } from './atlas-panels.js';
 import { strategies } from './strategies.js';
 import { patch } from './patch-data.js';
+import { renderTheory } from './theory.js';
 
 const slides = [...coreSlides, ...extraSlides, ...rulesSlides];
 const byId = id => document.getElementById(id);
@@ -508,6 +509,9 @@ function candidateBrowser() {
 function renderData() {
   const section = node('section', 'index-data');
   section.append(node('h2', '', 'Inventaire et comparateur'));
+  const theory = link('Ouvrir la base théorique', '#theories');
+  theory.className = 'button theory-entry';
+  section.append(theory);
   const stats = node('div', 'stats');
   for (const [value, label] of [
     [patch.matrixPairs, 'paires de profils examinées'],
@@ -559,6 +563,11 @@ function renderPanel(id, selected) {
   article.append(banner({title: headline, subtitle: hints[id], kicker: patch.label + ' · ' + patch.version, picture: panelArt[id], aside}));
   if (id === 'catalogue') article.append(renderData(), archiveLinks(panels, true));
   else {
+    if (id === 'synthese' && selected === 'tout') {
+      const theory = link('Explorer les cumuls et parcours théoriques', '#theories');
+      theory.className = 'button theory-entry theory-home';
+      article.append(theory);
+    }
     if (id === 'synthese' && selected === 'tout' && measuredFindings.size) article.append(measuredCards());
     article.append(renderTierBoard(id, selected));
     if (id !== 'synthese') article.append(archiveLinks([panel]));
@@ -660,8 +669,9 @@ function legacySheet(id) {
 }
 
 function parseRoute() {
-  const [key, option] = location.hash.slice(1).split('/');
+  const [key, option, reference] = location.hash.slice(1).split('/');
   if (detailPage && byStrategy.has(detailPage)) return {kind: 'strategy', id: detailPage, panel: panelByGroup[byStrategy.get(detailPage).group]};
+  if (key === 'theories') return {kind: 'theory', mode: option || 'cumuls', reference, panel: 'catalogue'};
   if (key === 'mesure' && /^[a-z0-9-]+$/.test(option || '')) return {kind: 'finding', id: option, panel: 'synthese'};
   if (key === 'fiche' && byLegacy.has(option)) return {kind: 'legacy', id: option, panel: archiveHome.get(option) || 'catalogue'};
   if (aliases[key] && byStrategy.has(aliases[key])) return {kind: 'strategy', id: aliases[key], panel: panelByGroup[byStrategy.get(aliases[key]).group]};
@@ -676,7 +686,8 @@ function renderStage(route = parseRoute(), force = false) {
   if (!force && serialized === lastRoute) return;
   activeRoute = route;
   lastRoute = serialized;
-  const page = route.kind === 'strategy' ? strategySheet(route.id) : route.kind === 'legacy' ?
+  const page = route.kind === 'theory' ? renderTheory({patch, mode: route.mode, option: route.reference}) :
+    route.kind === 'strategy' ? strategySheet(route.id) : route.kind === 'legacy' ?
     legacySheet(route.id) : route.kind === 'finding' ? measuredSheet(route.id) : renderPanel(route.id, route.filter);
   const scrollTop = force ? stage.scrollTop : 0;
   stage.replaceChildren(page);
@@ -767,5 +778,5 @@ Promise.all([
       }
     }
   }
-  if (productionAudit || evidence.size || measuredFindings.size) renderStage(activeRoute, true);
+  if (activeRoute.kind !== 'theory' && (productionAudit || evidence.size || measuredFindings.size)) renderStage(activeRoute, true);
 });

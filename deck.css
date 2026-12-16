@@ -33,6 +33,45 @@ button { cursor: pointer; }
 a { color: inherit; text-underline-offset: .19em; }
 [hidden] { display: none !important; }
 button:disabled { cursor: default; opacity: .38; }
+.theory-catalog {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.theory-catalog > header { padding: clamp(18px, 3vw, 38px) var(--pad); background: linear-gradient(120deg, #273926, var(--base)); }
+.theory-catalog h1 { font: 400 clamp(2rem, 6vw, 4.5rem)/1 var(--display); }
+.theory-catalog header p, .theory-content > p { color: var(--muted); }
+.theory-tabs { padding: 8px var(--pad); border-block: 1px solid var(--line); background: var(--raised); }
+.theory-content, .theory-actions, .theory-results, .theory-controls label, .theory-result-intro {
+  display: flex; flex-direction: column; gap: 10px; min-inline-size: 0;
+}
+.theory-content { padding: 16px var(--pad) 24px; }
+.theory-controls, .theory-pagination, .theory-selection, .theory-components {
+  display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; min-inline-size: 0;
+}
+.theory-controls > * { flex: 1 1 240px; min-inline-size: 0; }
+.theory-catalog :is(input, select, button) {
+  min-inline-size: 0; max-inline-size: 100%; min-block-size: 36px; padding: 5px 8px;
+  border: 1px solid var(--line); border-radius: 4px; background: var(--raised); color: var(--ink); font: inherit;
+}
+.theory-catalog :is(input, select) { inline-size: 100%; }
+.theory-catalog :is(input, select, button):focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.theory-catalog :is(a, strong) { color: var(--green); }
+.theory-entry { align-self: flex-start; color: var(--green); }
+.theory-home { margin: 9px var(--pad); }
+.theory-pair, .theory-chain, .theory-detail {
+  background: var(--raised); border: 1px solid var(--line); border-radius: 5px; padding: 12px; min-inline-size: 0;
+}
+.theory-pair h3, .theory-chain h2 { margin: 0 0 5px; font: 400 1.25rem/1.2 var(--display); }
+.theory-component { flex: 1 1 260px; min-inline-size: 0; padding: 8px 0; }
+.theory-component p, .theory-chain li, .theory-detail li { color: var(--muted); font-size: .86rem; }
+.theory-source { color: var(--muted); font-size: .77rem; }
+.theory-detail a { display: inline; }
+.theory-detail :is(h4, section), .theory-chain section { margin-block-start: 6px; }
+.theory-pagination { align-items: center; }
+.theory-content ul, .theory-content ol { padding-inline-start: 19px; }
 :is(a, button, select, summary):focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
 :target { scroll-margin-top: 12px; }
 .masthead, .controls, .controls-within, .wordmark, .head-actions, .panel-nav, .panel-nav a, .directions, .slide-index,
